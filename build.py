@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 PKG = "WeTTY"
-ARCHS = {"x64": "linux-x64", "arm64": "linux-arm64"}
+ARCHS = {"x64": "linux-x64", "arm64": "linux-arm64", "arm": "linux-arm"}
 SIZES = (16, 24, 32, 48, 64, 72, 256)
 SKIP_SUFFIX = (".map", ".d.ts", ".spec.js", ".spec.d.ts")
 
@@ -49,7 +49,7 @@ def main():
     build = sys.argv[1] if len(sys.argv) > 1 else "0001"
     archs = [a for a in ARCHS if (ROOT / "stage" / a / "app").is_dir()]
     if not archs:
-        sys.exit("no stage/<arch>/ found: run build/stage-wetty.sh x64 (and arm64)")
+        sys.exit("no stage/<arch>/ found: run build/stage-wetty.sh x64 (and arm64, arm)")
     base = ROOT / "stage" / archs[0]
     wetty_version = (base / "WETTY_VERSION").read_text().strip()
     version = f"{wetty_version}-{build}"
@@ -86,7 +86,7 @@ def main():
     tgz = gz.getvalue()
 
     info = "\n".join([
-        f'package="{PKG}"', f'version="{version}"', 'os_min_ver="7.0-40000"',
+        f'package="{PKG}"', f'version="{version}"', 'os_min_ver="7.2-60085"',
         'displayname="WeTTY"', 'description="Web terminal in a DSM window: sign in to this NAS over SSH from the DSM desktop. Requires the SSH service."',
         'arch="noarch"', 'maintainer="mattcarvercom"', 'maintainer_url="https://github.com/mattcarvercom/wetty-spk"',
         'support_url="https://github.com/mattcarvercom/wetty-spk/issues"', 'dsmuidir="ui"',

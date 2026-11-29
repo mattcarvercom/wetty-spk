@@ -1,0 +1,86 @@
+name: build
+
+# Pull requests and pushes build the SPK to prove it still assembles.
+# Pushing a tag like v4.2.1-0002 also publishes it as a GitHub release (build number = the part after the last dash).
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  stage:
+    name: stage ${{ matrix.arch }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: true
+      matrix:
+        arch: [x64, arm64, arm]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          submodules: recursive
+      - uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3
+        if: matrix.arch != 'x64'
+      - run: build/stage-wetty.sh ${{ matrix.arch }}
+      - name: Tar the stage (keeps pnpm symlinks and dot-directories, which upload-artifact would not)
+        run: tar -C stage --exclude='*/node' -cf stage-${{ matrix.arch }}.tar ${{ matrix.arch }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: stage-${{ matrix.arch }}
+          path: stage-${{ matrix.arch }}.tar
+          retention-days: 7
+
+  package:
+    name: package
+    needs: stage
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          path: tars
+          pattern: stage-*
+          merge-multiple: true
+      - name: Lay out stage/<arch>
+        run: |
+          mkdir stage
+          for t in tars/*.tar; do tar -C stage -xf "$t"; done
+          ls stage
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq librsvg2-bin
+      - name: Build the SPK
+        run: |
+          BUILD=0001
+          case "$GITHUB_REF" in refs/tags/v*) BUILD="${GITHUB_REF##*-}";; esac
+          ./build.py "$BUILD"
+          (cd dist && sha256sum *.spk | tee SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: spk
+          path: dist/*
+
+  release:
+    name: release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: package
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: spk
+          path: dist
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
+            && gh release upload "$GITHUB_REF_NAME" dist/*.spk dist/SHA256SUMS --clobber --repo "$GITHUB_REPOSITORY" \
+            || gh release create "$GITHUB_REF_NAME" dist/*.spk dist/SHA256SUMS --repo "$GITHUB_REPOSITORY" \
+                 --title "WeTTY for DSM ${GITHUB_REF_NAME#v}" \
+                 --notes "Install: Package Center > Manual Install. Needs the Node.js v22 package (22.23.4+) and the SSH service enabled. See CHANGELOG.md. Checksums in SHA256SUMS."

@@ -1,3 +1,5 @@
+<p align="center"><img src="icon.svg" width="96" alt="WeTTY icon"></p>
+
 # WeTTY for DSM
 
 A web terminal as a **window in the DSM desktop**. Open WeTTY from the main menu and you get a shell on your NAS, in a normal DSM
@@ -6,7 +8,7 @@ window with its own taskbar button, no extra browser tab and no extra port. Buil
 - **Signs in as you.** The window connects as the DSM user who opened it (name pre-filled; you type your own password). Nothing is hardcoded, so it works for any user or several admins.
 - **Several windows.** Open as many terminals as you like; the window title follows the terminal's title.
 - **Nothing new exposed.** WeTTY listens on a unix socket and DSM's own nginx serves it under `/wetty`, so it is same-origin with DSM: it works over `https://<ip>:5001` with a self-signed certificate as well as with a real domain, and opens no new port.
-- **One package for x86_64 and arm64** (DSM 7.0 and later).
+- **One package for x86_64 and arm64** (DSM 7.2 and later, the minimum for Synology's Node.js v22 package).
 
 ## Requirements
 
