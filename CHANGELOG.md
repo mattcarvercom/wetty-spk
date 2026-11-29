@@ -1,6 +1,6 @@
 # Changelog
 
-## 4.2.1-0001 (unreleased)
+## 4.2.1-0001 (2026-11-29)
 
 First release. WeTTY 4.2.1 as a window in the DSM 7 desktop.
 
