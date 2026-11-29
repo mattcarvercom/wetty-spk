@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.2.1-0003
+
+- Package id is now `wetty` (was `WeTTY`), the same id as the SynoCommunity build, so the two can replace each other. Uninstall the old `WeTTY` package first; there is no in-place upgrade across the rename.
+
 ## 4.2.1-0002 (2026-11-29)
 
 - Adds 32-bit ARMv7 support (alpine, armada370/375/38x, monaco and similar): the package now ships `node-pty` for x86_64, arm64 and armv7.

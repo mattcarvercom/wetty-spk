@@ -9,7 +9,7 @@ import gzip, hashlib, io, json, os, stat, subprocess, sys, tarfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-PKG = "WeTTY"
+PKG = "wetty"
 ARCHS = {"x64": "linux-x64", "arm64": "linux-arm64", "arm": "linux-arm"}
 SIZES = (16, 24, 32, 48, 64, 72, 256)
 SKIP_SUFFIX = (".map", ".d.ts", ".spec.js", ".spec.d.ts")
@@ -102,7 +102,7 @@ def main():
         'thirdparty="yes"', 'startable="yes"',
         f'checksum="{hashlib.md5(tgz).hexdigest()}"', ""]).encode()
     resource = json.dumps({"web-config": {"app-portal": {
-        "json-relpath": "etc/WeTTY.json", "mustache-relpath": "etc/WeTTY.mustache"}}}).encode()
+        "json-relpath": "etc/wetty.json", "mustache-relpath": "etc/wetty.mustache"}}}).encode()
     out = ROOT / "dist"; out.mkdir(exist_ok=True)
     spk = out / f"{PKG}-{version}.spk"
     with tarfile.open(spk, "w") as t:

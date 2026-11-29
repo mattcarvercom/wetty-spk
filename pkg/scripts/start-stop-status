@@ -1,7 +1,7 @@
 #!/bin/sh
 # Runs as the package user. WeTTY listens on a unix socket (nothing is exposed on the network);
-# DSM's nginx proxies /wetty to it (see etc/WeTTY.mustache). Login is plain SSH to this NAS.
-PKG=WeTTY
+# DSM's nginx proxies /wetty to it (see etc/wetty.mustache). Login is plain SSH to this NAS.
+PKG=wetty
 DEST="${SYNOPKG_PKGDEST:-/var/packages/$PKG/target}"
 VAR="${SYNOPKG_PKGVAR:-/var/packages/$PKG/var}"
 SOCK="$VAR/wetty.sock"; PIDF="$VAR/wetty.pid"; LOG="$VAR/wetty.log"

@@ -18,7 +18,7 @@ window with its own taskbar button, no extra browser tab and no extra port. Buil
 
 ## Install
 
-Download `WeTTY-<version>.spk` from [Releases](https://github.com/mattcarvercom/wetty-spk/releases), then Package Center > Manual Install.
+Download `wetty-<version>.spk` from [Releases](https://github.com/mattcarvercom/wetty-spk/releases), then Package Center > Manual Install.
 Open **WeTTY** from the DSM main menu.
 
 ## Security notes
@@ -44,7 +44,7 @@ git clone --recurse-submodules https://github.com/mattcarvercom/wetty-spk
 cd wetty-spk
 build/stage-wetty.sh x64        # builds WeTTY + node-pty inside node:22-bookworm (glibc 2.36, like DSM 7.4)
 build/stage-wetty.sh arm64      # needs qemu-user binfmt for a cross run
-./build.py 0001                 # -> dist/WeTTY-<wetty-version>-0001.spk
+./build.py 0001                 # -> dist/wetty-<wetty-version>-0001.spk
 ```
 
 `test/ws_prefill.py <https://dsm:5001> <user>` is a smoke test for the user-name pre-fill through DSM.
@@ -52,7 +52,7 @@ build/stage-wetty.sh arm64      # needs qemu-user binfmt for a cross run
 ## How it works
 
 - `pkg/ui/` is a DSM desktop app (`SYNO.SDS.AppInstance` + `AppWindow`, listed in `ui/config`) whose window is an iframe to `/wetty/ssh/<user>`.
-- `conf/resource` declares `web-config` -> `app-portal`, so DSM renders `pkg/etc/WeTTY.mustache` into its HTTPS server: `location /wetty` proxied to the socket, with a fixed `Origin` that WeTTY's origin check allows and `Remote-User` taken from the `wetty_user` cookie.
+- `conf/resource` declares `web-config` -> `app-portal`, so DSM renders `pkg/etc/wetty.mustache` into its HTTPS server: `location /wetty` proxied to the socket, with a fixed `Origin` that WeTTY's origin check allows and `Remote-User` taken from the `wetty_user` cookie.
 - `pkg/scripts/start-stop-status` runs WeTTY on Synology's `Node.js_v22` (version-checked) as the package user.
 - `node-pty` ships under `prebuilds/linux-x64` and `linux-arm64`; everything else is shared JS.
 
