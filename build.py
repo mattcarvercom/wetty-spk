@@ -54,8 +54,10 @@ def main():
     # WETTY_VERSION is the release this repo packages (upstream's package.json "version" is not reliably bumped at
     # release time). When the submodule has tags, it must be checked out exactly at v<WETTY_VERSION>.
     wetty_version = (ROOT / "WETTY_VERSION").read_text().strip()
-    tag = subprocess.run(["git", "-C", str(ROOT / "vendor/wetty"), "describe", "--tags", "--exact-match"],
-                         capture_output=True, text=True).stdout.strip()
+    sub = ROOT / "vendor/wetty"
+    # only when the submodule is really checked out: otherwise git would resolve to this (outer) repository
+    tag = subprocess.run(["git", "-C", str(sub), "describe", "--tags", "--exact-match"],
+                         capture_output=True, text=True).stdout.strip() if (sub / ".git").exists() else ""
     if tag and tag != f"v{wetty_version}":
         sys.exit(f"vendor/wetty is at {tag} but WETTY_VERSION says {wetty_version}")
     version = f"{wetty_version}-{build}"
