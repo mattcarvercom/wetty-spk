@@ -46,7 +46,7 @@ def icon(size):
                           check=True, capture_output=True).stdout
 
 def main():
-    build = sys.argv[1] if len(sys.argv) > 1 else "0001"
+    build = sys.argv[1] if len(sys.argv) > 1 else "1"
     archs = [a for a in ARCHS if (ROOT / "stage" / a / "app").is_dir()]
     if not archs:
         sys.exit("no stage/<arch>/ found: run build/stage-wetty.sh x64 (and arm64, arm)")

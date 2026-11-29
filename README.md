@@ -44,7 +44,7 @@ git clone --recurse-submodules https://github.com/mattcarvercom/wetty-spk
 cd wetty-spk
 build/stage-wetty.sh x64        # builds WeTTY + node-pty inside node:22-bookworm (glibc 2.36, like DSM 7.4)
 build/stage-wetty.sh arm64      # needs qemu-user binfmt for a cross run
-./build.py 0001                 # -> dist/wetty-<wetty-version>-0001.spk
+./build.py 1                    # -> dist/wetty-<wetty-version>-1.spk
 ```
 
 `test/ws_prefill.py <https://dsm:5001> <user>` is a smoke test for the user-name pre-fill through DSM.

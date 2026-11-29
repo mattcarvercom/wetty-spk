@@ -1,7 +1,7 @@
 name: build
 
 # Pull requests and pushes build the SPK to prove it still assembles.
-# Pushing a tag like v4.2.1-0002 also publishes it as a GitHub release (build number = the part after the last dash).
+# Pushing a tag like v4.2.1-1 also publishes it as a GitHub release (build number = the part after the last dash).
 on:
   push:
     branches: [main]
@@ -54,7 +54,7 @@ jobs:
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq librsvg2-bin
       - name: Build the SPK
         run: |
-          BUILD=0001
+          BUILD=1
           case "$GITHUB_REF" in refs/tags/v*) BUILD="${GITHUB_REF##*-}";; esac
           ./build.py "$BUILD"
           (cd dist && sha256sum *.spk | tee SHA256SUMS)
