@@ -3,7 +3,7 @@
     "SYNO.SDS.WeTTY.Application": {
       "type": "app",
       "desc": "Web terminal",
-      "icon": "images/wetty_{0}.png",
+      "icon": "images/wetty-{0}.png",
       "texts": "texts",
       "allUsers": true,
       "grantPrivilege": "all",
@@ -16,7 +16,7 @@
       "type": "lib",
       "depend": [],
       "texts": "texts",
-      "icon": "images/wetty_{0}.png"
+      "icon": "images/wetty-{0}.png"
     }
   }
 }

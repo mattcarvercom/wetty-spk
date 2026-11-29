@@ -8,7 +8,7 @@ window with its own taskbar button, no extra browser tab and no extra port. Buil
 - **Signs in as you.** The window connects as the DSM user who opened it (name pre-filled; you type your own password). Nothing is hardcoded, so it works for any user or several admins.
 - **Several windows.** Open as many terminals as you like; the window title follows the terminal's title.
 - **Nothing new exposed.** WeTTY listens on a unix socket and DSM's own nginx serves it under `/wetty`, so it is same-origin with DSM: it works over `https://<ip>:5001` with a self-signed certificate as well as with a real domain, and opens no new port.
-- **One package for x86_64 and arm64** (DSM 7.2 and later, the minimum for Synology's Node.js v22 package).
+- **x86_64, arm64 and ARMv7** (DSM 7.2 and later, the minimum for Synology's Node.js v22 package).
 
 ## Requirements
 
@@ -18,7 +18,7 @@ window with its own taskbar button, no extra browser tab and no extra port. Buil
 
 ## Install
 
-Download `wetty-<version>.spk` from [Releases](https://github.com/mattcarvercom/wetty-spk/releases), then Package Center > Manual Install.
+Download the `.spk` for your CPU from [Releases](https://github.com/mattcarvercom/wetty-spk/releases) (`x64` = Intel/AMD, `aarch64` = 64-bit ARM, `armv7` = 32-bit ARM; Control Panel > Info Center shows your CPU), then Package Center > Manual Install.
 Open **WeTTY** from the DSM main menu.
 
 ## Security notes
@@ -32,29 +32,29 @@ Open **WeTTY** from the DSM main menu.
 
 - Domain/LDAP users: the DSM login name is used as the SSH user name as is; if your SSH setup expects another format, type it in the terminal prompt.
 - Terminal title updates once a second.
-- The arm64 `node-pty` binary is cross-built in a Debian container and untested on real ARM hardware; reports welcome.
+- The aarch64 and armv7 builds are untested on real ARM hardware; reports welcome.
 - English only for now.
 
 ## Build from source
 
-Needs Docker (for the Node build) and `rsvg-convert` (icons).
+The package is a [SynoCommunity spksrc](https://github.com/SynoCommunity/spksrc) recipe (`recipe/cross/wetty` and `recipe/spk/wetty`), built with their toolchain, so these SPKs are the same ones SynoCommunity builds. CI does exactly this; to do it by hand you need Docker:
 
 ```sh
-git clone --recurse-submodules https://github.com/mattcarvercom/wetty-spk
-cd wetty-spk
-build/stage-wetty.sh x64        # builds WeTTY + node-pty inside node:22-bookworm (glibc 2.36, like DSM 7.4)
-build/stage-wetty.sh arm64      # needs qemu-user binfmt for a cross run
-./build.py 1                    # -> dist/wetty-<wetty-version>-1.spk
+git clone https://github.com/SynoCommunity/spksrc && cd spksrc
+git checkout <SPKSRC_REF from .github/workflows/build.yml>
+cp -r ../wetty-spk/recipe/cross/wetty cross/ && cp -r ../wetty-spk/recipe/spk/wetty spk/
+docker run --rm -v "$PWD:/spksrc" -w /spksrc/spk/wetty ghcr.io/synocommunity/spksrc:latest make arch-x64-7.2
+# -> packages/wetty_x64-7.2_4.2.1-1.spk   (also arch-aarch64-7.2, arch-armv7-7.2)
 ```
 
 `test/ws_prefill.py <https://dsm:5001> <user>` is a smoke test for the user-name pre-fill through DSM.
 
 ## How it works
 
-- `pkg/ui/` is a DSM desktop app (`SYNO.SDS.AppInstance` + `AppWindow`, listed in `ui/config`) whose window is an iframe to `/wetty/ssh/<user>`.
-- `conf/resource` declares `web-config` -> `app-portal`, so DSM renders `pkg/etc/wetty.mustache` into its HTTPS server: `location /wetty` proxied to the socket, with a fixed `Origin` that WeTTY's origin check allows and `Remote-User` taken from the `wetty_user` cookie.
-- `pkg/scripts/start-stop-status` runs WeTTY on Synology's `Node.js_v22` (version-checked) as the package user.
-- `node-pty` ships under `prebuilds/linux-x64` and `linux-arm64`; everything else is shared JS.
+- `recipe/spk/wetty/src/app/` is a DSM desktop app (`SYNO.SDS.AppInstance` + `AppWindow`, listed in `app/config`) whose window is an iframe to `/wetty/ssh/<user>`.
+- `src/conf/resource` declares `web-config` -> `app-portal`, so DSM renders `src/etc/wetty.mustache` into its HTTPS server: `location /wetty` proxied to the socket, with a fixed `Origin` that WeTTY's origin check allows and `Remote-User` taken from the `wetty_user` cookie.
+- `src/service-setup.sh` runs WeTTY on Synology's `Node.js_v22` (version-checked) as the package user (`sc-wetty`).
+- `recipe/cross/wetty` builds WeTTY from the upstream release tag and compiles `node-pty` for the target CPU.
 
 ## License
 
