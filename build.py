@@ -51,7 +51,12 @@ def main():
     if not archs:
         sys.exit("no stage/<arch>/ found: run build/stage-wetty.sh x64 (and arm64, arm)")
     base = ROOT / "stage" / archs[0]
-    wetty_version = (base / "WETTY_VERSION").read_text().strip()
+    # The pinned submodule tag is the truth: upstream's package.json "version" is not reliably bumped at release time.
+    tag = subprocess.run(["git", "-C", str(ROOT / "vendor/wetty"), "describe", "--tags", "--exact-match"],
+                         capture_output=True, text=True).stdout.strip()
+    if not tag.startswith("v"):
+        sys.exit("vendor/wetty must be checked out at a release tag (vX.Y.Z)")
+    wetty_version = tag[1:]
     version = f"{wetty_version}-{build}"
     app = base / "app"
     pty_real = Path(os.path.realpath(app / "node_modules" / "node-pty")).relative_to(app.resolve())

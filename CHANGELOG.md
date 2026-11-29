@@ -8,7 +8,7 @@
 
 ## 4.2.1-0001 (2026-11-29)
 
-First release. WeTTY 4.2.1 as a window in the DSM 7 desktop.
+First release. WeTTY 4.2.1 (upstream tag v4.2.1) as a window in the DSM 7 desktop.
 
 - Signs in as the DSM user who opened the window (name pre-filled in Chrome and Firefox); each user types their own password.
 - Several windows at once; the window title follows the terminal title.

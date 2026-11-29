@@ -21,7 +21,7 @@ if [ "'"$ARCH"'" = arm ]; then
     cp package.json /out/app/
 else
     pnpm build
-    CI=true pnpm prune --prod
+    CI=true pnpm prune --prod --ignore-scripts
     mkdir -p /out/app
     cp -a build package.json node_modules /out/app/
 fi
