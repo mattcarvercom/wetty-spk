@@ -28,7 +28,7 @@ jobs:
         if: matrix.arch != 'x64'
       - run: build/stage-wetty.sh ${{ matrix.arch }}
       - name: Tar the stage (keeps pnpm symlinks and dot-directories, which upload-artifact would not)
-        run: tar -C stage --exclude='*/node' -cf stage-${{ matrix.arch }}.tar ${{ matrix.arch }}
+        run: tar -C stage --exclude='${{ matrix.arch }}/node' -cf stage-${{ matrix.arch }}.tar ${{ matrix.arch }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: stage-${{ matrix.arch }}
