@@ -5,6 +5,8 @@ WETTY_HOME="${SYNOPKG_PKGDEST}/share/wetty"
 NODE_BIN="/var/packages/Node.js_v22/target/usr/local/bin/node"
 MIN_NODE="22.23.4"          # WeTTY 4.2.x engines: ^22.23.4 || ^24.22.1 || >=26.12.1
 WETTY_SOCK="${SYNOPKG_PKGVAR}/wetty.sock"
+# ssh options for the local login: only errors are printed (no "Permanently added ... to the list of known hosts")
+SSH_CONFIG="${SYNOPKG_PKGVAR}/ssh_config"
 # Fixed Origin: nginx sends exactly this and WeTTY allows only this
 WETTY_ORIGIN="http://wetty.invalid"
 
@@ -21,13 +23,14 @@ node_ok () {
     [ "$(printf '%s\n%s\n' "${MIN_NODE}" "${v}" | sort -V | head -n 1)" = "${MIN_NODE}" ] && [ "${v%%.*}" -eq 22 ]
 }
 
-SERVICE_COMMAND="${NODE_BIN} ${WETTY_HOME}/build/main.js --socket ${WETTY_SOCK} --base /wetty --title WeTTY --ssh-host 127.0.0.1 --ssh-port $(ssh_port) --ssh-auth password --force-ssh --known-hosts /dev/null --allowed-origin ${WETTY_ORIGIN}"
+SERVICE_COMMAND="${NODE_BIN} ${WETTY_HOME}/build/main.js --socket ${WETTY_SOCK} --base /wetty --title WeTTY --ssh-host 127.0.0.1 --ssh-port $(ssh_port) --ssh-auth password --force-ssh --known-hosts /dev/null --ssh-config ${SSH_CONFIG} --allowed-origin ${WETTY_ORIGIN}"
 SVC_CWD="${WETTY_HOME}"
 SVC_BACKGROUND=y
 SVC_WRITE_PID=y
 
 service_prestart () {
     rm -f "${WETTY_SOCK}"
+    printf 'Host *\n    LogLevel ERROR\n' > "${SSH_CONFIG}"
     if ! node_ok; then
         echo "Node.js v22 >= ${MIN_NODE} is required (install or update the Node.js v22 package in Package Center)"
         SERVICE_COMMAND="/bin/false"
