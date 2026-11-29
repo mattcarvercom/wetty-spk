@@ -12,10 +12,18 @@ UNSUPPORTED_ARCHS_REASON := no Node.js_v22 build for these archs
 
 SPK_DEPENDS = "Node.js_v22"
 
-MAINTAINER = mattcarvercom
+MAINTAINER = mattcarvercom, butlerx
 MAINTAINER_URL = https://github.com/mattcarvercom
 DISPLAY_NAME = WeTTY
 DESCRIPTION = Web terminal in a DSM desktop window. Open WeTTY from the DSM main menu to get a shell on this NAS over SSH, signed in as your own DSM user. Requires the SSH service to be enabled.
+DESCRIPTION_CHS = 桌面窗口中的网页终端。从 DSM 主菜单打开 WeTTY，即可以您自己的 DSM 用户身份通过 SSH 登录此 NAS 并获得 shell。需要启用 SSH 服务。
+DESCRIPTION_FRE = Terminal web dans une fenêtre du bureau DSM. Ouvrez WeTTY depuis le menu principal de DSM pour obtenir un shell sur ce NAS via SSH, connecté avec votre propre utilisateur DSM. Nécessite que le service SSH soit activé.
+DESCRIPTION_GER = Web-Terminal in einem DSM-Desktopfenster. Öffnen Sie WeTTY im DSM-Hauptmenü, um per SSH eine Shell auf diesem NAS zu erhalten, angemeldet als Ihr eigener DSM-Benutzer. Erfordert den aktivierten SSH-Dienst.
+DESCRIPTION_ITA = Terminale web in una finestra del desktop DSM. Apri WeTTY dal menu principale di DSM per ottenere una shell su questo NAS tramite SSH, con il tuo utente DSM. Richiede che il servizio SSH sia attivo.
+DESCRIPTION_JPN = DSM デスクトップのウィンドウで動作する Web ターミナル。DSM のメインメニューから WeTTY を開くと、ご自身の DSM ユーザーとして SSH でこの NAS のシェルを利用できます。SSH サービスを有効にする必要があります。
+DESCRIPTION_PTB = Terminal web em uma janela da área de trabalho do DSM. Abra o WeTTY no menu principal do DSM para obter um shell neste NAS via SSH, conectado com o seu próprio usuário do DSM. Requer que o serviço SSH esteja ativado.
+DESCRIPTION_RUS = Веб-терминал в окне рабочего стола DSM. Откройте WeTTY в главном меню DSM, чтобы получить оболочку на этом NAS по SSH под своей учётной записью DSM. Требуется включённая служба SSH.
+DESCRIPTION_SPN = Terminal web en una ventana del escritorio de DSM. Abra WeTTY desde el menú principal de DSM para obtener un shell en este NAS mediante SSH, con su propio usuario de DSM. Requiere que el servicio SSH esté habilitado.
 HOMEPAGE = https://github.com/butlerx/wetty
 LICENSE = MIT
 CHANGELOG = "Initial release of WeTTY 4.2.1 as a DSM desktop application."
