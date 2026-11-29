@@ -58,6 +58,12 @@ jobs:
           case "$GITHUB_REF" in refs/tags/v*) BUILD="${GITHUB_REF##*-}";; esac
           ./build.py "$BUILD"
           (cd dist && sha256sum *.spk | tee SHA256SUMS)
+      - name: Smoke test the x64 payload (loads every server module, so a missing file fails here)
+        run: |
+          mkdir smoke
+          tar -xOf dist/*.spk package.tgz | tar -xz -C smoke
+          node smoke/app/build/main.js --help | tee smoke.out | head -3
+          grep -q -- '--socket' smoke.out
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: spk
