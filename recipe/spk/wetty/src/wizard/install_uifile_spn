@@ -1,0 +1,10 @@
+[
+  {
+    "step_title": "Antes de empezar",
+    "items": [
+      {
+        "desc": "WeTTY abre una ventana de terminal en DSM conectándose a este NAS mediante SSH, por lo que el servicio SSH debe estar habilitado: Panel de control > Terminal y SNMP > Habilitar servicio SSH. Inicie sesión con su propio nombre de cuenta de DSM y su contraseña; el usuario necesita acceso SSH a este NAS (los administradores lo tienen de forma predeterminada). No se admiten inicios de sesión solo con clave."
+      }
+    ]
+  }
+]
