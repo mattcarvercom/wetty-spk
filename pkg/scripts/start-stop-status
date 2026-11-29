@@ -1,0 +1,54 @@
+#!/bin/sh
+# Runs as the package user. WeTTY listens on a unix socket (nothing is exposed on the network);
+# DSM's nginx proxies /wetty to it (see etc/WeTTY.mustache). Login is plain SSH to this NAS.
+PKG=WeTTY
+DEST="${SYNOPKG_PKGDEST:-/var/packages/$PKG/target}"
+VAR="${SYNOPKG_PKGVAR:-/var/packages/$PKG/var}"
+SOCK="$VAR/wetty.sock"; PIDF="$VAR/wetty.pid"; LOG="$VAR/wetty.log"
+ORIGIN="http://wetty.invalid"       # fixed Origin: nginx sends exactly this, WeTTY allows only this
+
+node_bin() {
+    for n in "$DEST/bin/node" /var/packages/Node.js_v22/target/usr/local/bin/node; do
+        [ -x "$n" ] && { echo "$n"; return 0; }
+    done
+    return 1
+}
+ssh_port() {
+    p=$(sed -n 's/^[[:space:]]*Port[[:space:]]\{1,\}\([0-9]\{1,\}\).*/\1/p' /etc/ssh/sshd_config 2>/dev/null | head -n 1)
+    echo "${p:-22}"
+}
+MIN_NODE="22.23.4"                  # WeTTY 4.2.x engines: ^22.23.4 || ^24.22.1 || >=26.12.1
+node_ok() {
+    v=$("$1" --version 2>/dev/null | sed 's/^v//')
+    [ -n "$v" ] || return 1
+    [ "$(printf '%s\n%s\n' "$MIN_NODE" "$v" | sort -V | head -n 1)" = "$MIN_NODE" ] && [ "${v%%.*}" -eq 22 ]
+}
+running() { [ -f "$PIDF" ] && kill -0 "$(cat "$PIDF")" 2>/dev/null; }
+
+case "$1" in
+start)
+    running && exit 0
+    NODE=$(node_bin) || { echo "Node.js v22 package not found: install it from Package Center" >> "$LOG"; exit 1; }
+    node_ok "$NODE" || { echo "Node.js $("$NODE" --version) is too old: update the Node.js v22 package to $MIN_NODE or newer" >> "$LOG"; exit 1; }
+    rm -f "$SOCK"
+    "$NODE" "$DEST/app/build/main.js" --socket "$SOCK" --base /wetty --title WeTTY \
+        --ssh-host 127.0.0.1 --ssh-port "$(ssh_port)" --ssh-auth password --force-ssh \
+        --known-hosts /dev/null --allowed-origin "$ORIGIN" >> "$LOG" 2>&1 &
+    echo $! > "$PIDF"
+    i=0
+    while [ ! -S "$SOCK" ] && [ $i -lt 50 ]; do i=$((i+1)); sleep 0.2; done
+    [ -S "$SOCK" ] || exit 1
+    chmod 666 "$SOCK"               # nginx workers run as 'http'
+    exit 0 ;;
+stop)
+    if running; then
+        kill "$(cat "$PIDF")" 2>/dev/null
+        i=0; while running && [ $i -lt 25 ]; do i=$((i+1)); sleep 0.2; done
+        running && kill -9 "$(cat "$PIDF")" 2>/dev/null
+    fi
+    rm -f "$PIDF" "$SOCK"
+    exit 0 ;;
+status)
+    running && exit 0 || exit 3 ;;
+*)  exit 1 ;;
+esac

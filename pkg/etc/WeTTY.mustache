@@ -1,0 +1,18 @@
+# Same-origin reverse proxy: DSM's own HTTPS server -> WeTTY's unix socket (nothing listens on the network).
+# The browser never sees a second origin, so it works with any DSM cert (IP + self-signed included).
+location ^~ /wetty {
+    proxy_pass         http://unix:/var/packages/WeTTY/var/wetty.sock;
+    proxy_http_version 1.1;
+    proxy_set_header   Host              $http_host;
+    proxy_set_header   Origin            http://wetty.invalid;
+    # DSM user, set by the window as a cookie. WeTTY pre-fills it; the password is still required. Overrides any
+    # client-sent Remote-User, and an empty value omits the header. (Firefox sends no Referer on WebSockets.)
+    proxy_set_header   Remote-User       $cookie_wetty_user;
+    proxy_set_header   X-Real-IP         $remote_addr;
+    proxy_set_header   X-Forwarded-For   $proxy_add_x_forwarded_for;
+    proxy_set_header   X-Forwarded-Proto $scheme;
+    proxy_set_header   Upgrade           $http_upgrade;
+    proxy_set_header   Connection        "upgrade";
+    proxy_read_timeout 3600s;
+    proxy_buffering    off;
+}

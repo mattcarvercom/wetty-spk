@@ -1,0 +1,22 @@
+{
+  "wetty.js": {
+    "SYNO.SDS.WeTTY.Application": {
+      "type": "app",
+      "desc": "Web terminal",
+      "icon": "images/WeTTY_{0}.png",
+      "texts": "texts",
+      "allUsers": true,
+      "grantPrivilege": "all",
+      "advanceGrantPrivilege": true,
+      "depend": [],
+      "allowMultiInstance": true,
+      "title": "WeTTY"
+    },
+    "SYNO.SDS.WeTTY.MainWindow": {
+      "type": "lib",
+      "depend": [],
+      "texts": "texts",
+      "icon": "images/WeTTY_{0}.png"
+    }
+  }
+}
