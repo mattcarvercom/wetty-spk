@@ -16,7 +16,7 @@
 
 ## Usage
 
-Open **WeTTY** from the DSM main menu. The window connects as the DSM user who opened it; the name is pre-filled and you type your own password. Open as many windows as you like. The window title follows the terminal's title.
+Open **WeTTY** from the DSM main menu. The window connects as the DSM user who opened it; the name is pre-filled and you type your own password. Open as many windows as you like. The window title follows the terminal's title. Right-click WeTTY in the main menu and choose **Open in new window** to get a full-page terminal in its own browser tab.
 
 ## How it works
 

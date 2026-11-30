@@ -10,6 +10,7 @@
       "advanceGrantPrivilege": true,
       "depend": [],
       "allowMultiInstance": true,
+      "allowStandalone": true,
       "title": "WeTTY"
     },
     "SYNO.SDS.WeTTY.MainWindow": {
