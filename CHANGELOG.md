@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.2.1-2
+
+- A friendly help page when DSM cannot reach WeTTY (an Access Control Profile blocking it, which shows as "page not found", or the service not answering), with the steps to fix it and a Try again button. Before, the window showed DSM's bare error page.
+- The install wizard, README and docs page now say what to do if you use an Access Control Profile.
+
 ## 4.2.1-1
 
 First release. WeTTY 4.2.1 (upstream tag v4.2.1) as a window in the DSM 7 desktop.

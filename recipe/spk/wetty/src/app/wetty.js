@@ -23,17 +23,30 @@ Ext.define("SYNO.SDS.WeTTY.MainWindow", {
             layout: "fit",
             items: [{
                 xtype: "box",
-                autoEl: {tag: "iframe", src: "/wetty/ssh/" + encodeURIComponent(user), frameborder: "0",
-                         style: "width:100%;height:100%;border:0;background:#000"}
+                autoEl: {tag: "iframe", frameborder: "0", style: "width:100%;height:100%;border:0;background:#000"}
             }]
         }, cfg)]);
 
+        this.user = user;
         this.on("beforedestroy", this.stopTitleSync, this);
     },
 
     onOpen: function () {
         this.callParent(arguments);
+        this.openPage();
         this.startTitleSync();
+    },
+
+    // DSM's nginx answers 404 (route missing, for example blocked by an Access Control Profile) or 502 (service down) before
+    // any of WeTTY runs, and its error page says nothing useful. So ask first whether the page is reachable and show our own
+    // help page if not.
+    openPage: function () {
+        var frame = this.getEl().child("iframe"), user = encodeURIComponent(this.user), url = "/wetty/ssh/" + user;
+        if (!frame) { return; }
+        function help(code) { frame.dom.src = "/webman/3rdparty/wetty/unavailable.html?code=" + code + "#u=" + user; }
+        fetch(url, {credentials: "same-origin", cache: "no-store"}).then(function (r) {
+            if (r.status === 404 || r.status >= 500) { help(r.status); } else { frame.dom.src = url; }
+        }).catch(function () { help(0); });
     },
 
     // Follow the terminal's own title (set by the shell via OSC 0/2); the iframe is same-origin so it is readable.

@@ -1,6 +1,6 @@
 SPK_NAME = wetty
 SPK_VERS = 4.2.1
-SPK_REV = 1
+SPK_REV = 2
 SPK_ICON = src/wetty.png
 
 DEPENDS = cross/wetty
@@ -26,7 +26,7 @@ DESCRIPTION_RUS = Веб-терминал в окне рабочего стол�
 DESCRIPTION_SPN = Terminal web en una ventana del escritorio de DSM. Abra WeTTY desde el menú principal de DSM para obtener un shell en este NAS mediante SSH, con su propio usuario de DSM. Requiere que el servicio SSH esté habilitado.
 HOMEPAGE = https://github.com/butlerx/wetty
 LICENSE = MIT
-CHANGELOG = "Initial release of WeTTY 4.2.1 as a DSM desktop application."
+CHANGELOG = "Help page when DSM cannot reach WeTTY (Access Control Profile or service not answering); install notes for Access Control Profiles."
 
 STARTABLE = yes
 SERVICE_USER = auto
@@ -53,7 +53,7 @@ wetty_extra_install:
 	install -m 644 src/etc/wetty.json $(STAGING_DIR)/etc/wetty.json
 	install -m 644 src/etc/wetty.mustache $(STAGING_DIR)/etc/wetty.mustache
 	install -m 755 -d $(STAGING_DIR)/app/texts/enu
-	install -m 644 src/app/wetty.js $(STAGING_DIR)/app/wetty.js
+	install -m 644 src/app/wetty.js src/app/unavailable.html src/app/unavailable.css src/app/unavailable.js $(STAGING_DIR)/app/
 	install -m 644 src/app/texts/enu/strings $(STAGING_DIR)/app/texts/enu/strings
 	install -m 755 -d $(STAGING_DIR)/share
 	cp -a $(STAGING_INSTALL_PREFIX)/share/wetty $(STAGING_DIR)/share/

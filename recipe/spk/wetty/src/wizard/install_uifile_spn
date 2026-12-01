@@ -4,6 +4,9 @@
     "items": [
       {
         "desc": "WeTTY abre una ventana de terminal en DSM conectándose a este NAS mediante SSH, por lo que el servicio SSH debe estar habilitado: Panel de control > Terminal y SNMP > Habilitar servicio SSH. Inicie sesión con su propio nombre de cuenta de DSM y su contraseña; el usuario necesita acceso SSH a este NAS (los administradores lo tienen de forma predeterminada). No se admiten inicios de sesión solo con clave."
+      },
+      {
+        "desc": "Si usa un perfil de control de acceso para DSM, asígnelo a WeTTY después de la instalación: Panel de control > Portal de inicio de sesión > Aplicaciones > WeTTY > Editar > Perfil de control de acceso. Hasta entonces, DSM responde «página no encontrada» al abrir WeTTY. Un paquete no puede establecerlo por usted."
       }
     ]
   }

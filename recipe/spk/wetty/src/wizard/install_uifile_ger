@@ -4,6 +4,9 @@
     "items": [
       {
         "desc": "WeTTY öffnet ein Terminalfenster in DSM, indem es sich per SSH mit diesem NAS verbindet. Der SSH-Dienst muss daher aktiviert sein: Systemsteuerung > Terminal & SNMP > SSH-Dienst aktivieren. Sie melden sich mit Ihrem eigenen DSM-Benutzernamen und Kennwort an; der Benutzer benötigt SSH-Zugriff auf dieses NAS (Administratoren haben ihn standardmäßig). Anmeldungen ausschließlich per Schlüssel werden nicht unterstützt."
+      },
+      {
+        "desc": "Wenn Sie ein Zugriffssteuerungsprofil für DSM verwenden, weisen Sie es nach der Installation WeTTY zu: Systemsteuerung > Anmeldeportal > Anwendungen > WeTTY > Bearbeiten > Zugriffssteuerungsprofil. Bis dahin meldet DSM beim Öffnen von WeTTY „Seite nicht gefunden“. Ein Paket kann das nicht für Sie festlegen."
       }
     ]
   }

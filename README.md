@@ -21,6 +21,8 @@ window with its own taskbar button, no extra browser tab and no extra port. Buil
 Download the `.spk` for your CPU from [Releases](https://github.com/mattcarvercom/wetty-spk/releases) (`x64` = Intel/AMD, `aarch64` = 64-bit ARM, `armv7` = 32-bit ARM; Control Panel > Info Center shows your CPU), then Package Center > Manual Install.
 Open **WeTTY** from the DSM main menu.
 
+**If you use an Access Control Profile for DSM:** open Control Panel > Login Portal > Applications, select **WeTTY**, click Edit, and under *Access Control Profile* choose the same profile you use for DSM. A new application has none, so DSM answers `/wetty/` with "Sorry, the page you are looking for is not found" until you set it. The install wizard says so, and opening WeTTY inside DSM shows these steps with an *Open it for me* button that takes you to Login Portal > Applications. Without an Access Control Profile there is nothing to do. A package cannot set this for you on install: DSM keeps it as an administrator's choice.
+
 ## Security notes
 
 - Anyone who can sign in to DSM can *try* to sign in over SSH through WeTTY, exactly as they could with an SSH client; the password is always required and DSM's SSH limits apply (auto-block, allowed users).
