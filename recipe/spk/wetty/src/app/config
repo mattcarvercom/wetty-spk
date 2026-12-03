@@ -11,7 +11,15 @@
       "depend": [],
       "allowMultiInstance": true,
       "allowStandalone": true,
-      "title": "WeTTY"
+      "title": "WeTTY",
+      "loginStyle": {
+        "showAvatar": false,
+        "mainColor": "#2878E6",
+        "titleImgPath": "images/{0}/logo_wetty.png",
+        "defaultLoginWallpaper": "images/{0}/wallpaper_wetty.jpg",
+        "defaultLoginWallpaperThumbnail": "images/{0}/Login_desktop_thumbnail_wetty.jpg",
+        "loginPreviewThumbnailMaskPath": "images/{0}/img_loginui_wetty.png"
+      }
     },
     "SYNO.SDS.WeTTY.MainWindow": {
       "type": "lib",
