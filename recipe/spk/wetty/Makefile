@@ -1,8 +1,10 @@
 SPK_NAME = wetty
 SPK_VERS = 4.2.1
-SPK_REV = 2
+SPK_REV = 3
 SPK_ICON = src/wetty.png
 
+# WeTTY itself (source, package.json, pnpm-lock.yaml) comes unmodified from the pinned upstream tag via cross/wetty;
+# everything under src/ is DSM integration (desktop app, nginx template, service scripts, wizard), not a copy of upstream.
 DEPENDS = cross/wetty
 
 REQUIRED_MIN_DSM = 7.2
@@ -10,7 +12,7 @@ REQUIRED_MIN_DSM = 7.2
 UNSUPPORTED_ARCHS = $(filter-out $(ARMv7_ARCHS),$(32bit_ARCHS))
 UNSUPPORTED_ARCHS_REASON := no Node.js_v22 build for these archs
 
-SPK_DEPENDS = "Node.js_v22"
+SPK_DEPENDS = "Node.js_v22>=22.23.4"   # WeTTY 4.2.x engines: ^22.23.4
 
 MAINTAINER = mattcarvercom, butlerx
 MAINTAINER_URL = https://github.com/mattcarvercom
@@ -26,7 +28,7 @@ DESCRIPTION_RUS = Веб-терминал в окне рабочего стол�
 DESCRIPTION_SPN = Terminal web en una ventana del escritorio de DSM. Abra WeTTY desde el menú principal de DSM para obtener un shell en este NAS mediante SSH, con su propio usuario de DSM. Requiere que el servicio SSH esté habilitado.
 HOMEPAGE = https://github.com/butlerx/wetty
 LICENSE = MIT
-CHANGELOG = "Help page when DSM cannot reach WeTTY (Access Control Profile or service not answering); install notes for Access Control Profiles."
+CHANGELOG = "Initial release with WeTTY 4.2.1."
 
 STARTABLE = yes
 SERVICE_USER = auto
