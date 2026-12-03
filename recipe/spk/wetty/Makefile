@@ -1,6 +1,6 @@
 SPK_NAME = wetty
 SPK_VERS = 4.2.1
-SPK_REV = 4
+SPK_REV = 1
 SPK_ICON = src/wetty.png
 
 # WeTTY itself (source, package.json, pnpm-lock.yaml) comes unmodified from the pinned upstream tag via cross/wetty;
