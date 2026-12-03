@@ -5,6 +5,7 @@
 First release. WeTTY 4.2.1 (upstream tag v4.2.1) as a window in the DSM 7 desktop.
 - One SPK per CPU family (x64, aarch64, armv7) for DSM 7.2 and later, built with SynoCommunity's spksrc toolchain. Needs Synology's Node.js v22 package.
 - Package id `wetty`, the same as the SynoCommunity package; the version is `<WeTTY version>-<build>`.
+- Only a signed-in DSM session can open WeTTY: a small gate in front of it checks the session with Synology's `authenticate.cgi` before WeTTY starts anything, so anonymous requests get 403 and start no process. The user name WeTTY sees is the DSM user the gate verified.
 - Nothing is exposed on the network: WeTTY listens on a unix socket that DSM's nginx serves under `/wetty`.
 - Sign in with your DSM account over SSH; the window pre-fills your user name (Chrome and Firefox).
 - Built by GitHub Actions from the tag, from the upstream WeTTY v4.2.1 release tarball (checksum-verified).

@@ -25,14 +25,16 @@ Open **WeTTY** from the DSM main menu.
 
 ## Security notes
 
-- Anyone who can sign in to DSM can *try* to sign in over SSH through WeTTY, exactly as they could with an SSH client; the password is always required and DSM's SSH limits apply (auto-block, allowed users).
-- The user name is passed to WeTTY by nginx from a cookie the window sets; it only pre-fills the prompt and grants nothing.
-- Traffic between your browser and DSM is DSM's HTTPS. The hop DSM nginx -> WeTTY is a local unix socket (owned by the package user and group `http`, no access for anyone else, so only DSM's nginx can reach it: other local users cannot bypass DSM's access control).
+- **Only a signed-in DSM session can reach WeTTY.** A small gate in front of WeTTY (`share/wetty-gate/gate.js`) checks the session with Synology's own helper (`authenticate.cgi`, the one other DSM apps use; spksrc's `gentoo-chroot` calls it the same way) before anything starts. Anyone else gets "403 not signed in" and no process is started on the NAS. The gate re-checks the session about every 30 seconds for new requests and about every two minutes for open terminals, and refuses everything if the check cannot be run.
+- After that, SSH works exactly as with an SSH client: the password is always required and sshd's rules apply (allowed users, etc.). The user name WeTTY uses is the DSM user the gate verified; it pre-fills the prompt.
+- DSM's SSH log records every login attempt made through WeTTY as coming from `127.0.0.1` (the SSH hop is local), so DSM's Auto Block cannot tell which client it was and does not block it. The gate's own log (the package log) records the user and address of every session and connection, and refused requests.
+- Traffic between your browser and DSM is DSM's HTTPS. nginx talks to the gate over a local unix socket (owned by the package user and group `http`, no access for anyone else, so only DSM's nginx can reach it); the gate talks to WeTTY over a second socket in a directory only the package user can enter.
 - The package runs as its own unprivileged user. Your shell runs as *you*, via SSH.
 
 ## Known limits
 
 - Domain/LDAP users: the DSM login name is used as the SSH user name as is; if your SSH setup expects another format, type it in the terminal prompt.
+- The session check uses the client address DSM's nginx sees. If another proxy sits in front of DSM and changes it, the check can fail and the window shows "not signed in".
 - Terminal title updates once a second.
 - The aarch64 and armv7 builds are untested on real ARM hardware; reports welcome.
 - English only for now.
