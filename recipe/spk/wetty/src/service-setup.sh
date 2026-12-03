@@ -28,14 +28,28 @@ SVC_CWD="${WETTY_HOME}"
 SVC_BACKGROUND=y
 SVC_WRITE_PID=y
 
+# nginx workers run as user 'http'. The socket directory is group 'http' with the setgid bit (mode 2770), so the socket
+# WeTTY creates under umask 007 is 0660 sc-wetty:http: nginx can connect, other local users cannot, and DSM's
+# Access Control Profile for /wetty cannot be bypassed by talking to the socket directly. Set as root at install and
+# upgrade (the service user is not in group 'http', so it cannot do this itself on every start).
+restrict_socket_dir () {
+    chgrp http "${SYNOPKG_PKGVAR}" && chmod 2770 "${SYNOPKG_PKGVAR}"
+}
+
+service_postinst () {
+    restrict_socket_dir
+}
+
+service_postupgrade () {
+    restrict_socket_dir
+}
+
 service_prestart () {
     rm -f "${WETTY_SOCK}"
     printf 'Host *\n    LogLevel ERROR\n' > "${SSH_CONFIG}"
     if ! node_ok; then
         echo "Node.js v22 >= ${MIN_NODE} is required (install or update the Node.js v22 package in Package Center)"
-        SERVICE_COMMAND="/bin/false"
-        return 1
+        exit 1    # the start wrapper ignores a return value; exit stops the start
     fi
-    # nginx workers run as user 'http': let them reach the socket (it only serves the login page and SSH sessions)
-    umask 000
+    umask 007
 }
