@@ -11,16 +11,20 @@
 
 - **SSH enabled:** Control Panel > Terminal & SNMP > Enable SSH service. WeTTY connects to this NAS over SSH; the port is read from `sshd_config`. The install wizard reminds you.
 - **Node.js v22** (Synology package, 22.23.4 or newer), installed automatically as a dependency when Package Center can find it.
-- The DSM user needs SSH access (administrators have it by default). **Password sign-in only:** WeTTY types your DSM password into `ssh` and cannot use a key or agent. If DSM's SSH server is public-key-only (`PasswordAuthentication no` in `sshd_config`), or is replaced by a key-only SSH server, WeTTY cannot sign in.
+- The DSM user needs SSH access (administrators have it by default). **Password sign-in only:** you type your DSM password at the `ssh` prompt, and WeTTY cannot use a key or agent. If DSM's SSH server is public-key-only (`PasswordAuthentication no` in `sshd_config`), or is replaced by a key-only SSH server, WeTTY cannot sign in.
 - DSM 7.2 or later (the minimum of Synology's Node.js v22 package).
 
 ## Access Control Profile
 
 If you use an Access Control Profile for DSM, open Control Panel > Login Portal > Applications, select **WeTTY**, click Edit, and under *Access Control Profile* choose the same profile you use for DSM. A new application has none, so DSM answers `/wetty/` with "page not found" until you set it. The install wizard mentions this, and opening WeTTY inside DSM shows these steps with a button that opens Login Portal > Applications. A package cannot set this for you: DSM keeps it as an administrator's choice.
 
+![WeTTY in Control Panel > Login Portal > Applications](../assets/images/wetty-login-portal.png)
+
 ## Usage
 
 Open **WeTTY** from the DSM main menu. The window connects as the DSM user who opened it; the name is pre-filled and you type your own password. Open as many windows as you like. The window title follows the terminal's title. Right-click WeTTY in the main menu and choose **Open in new window** to get a full-page terminal in its own browser tab.
+
+![WeTTY terminal in a DSM window](../assets/images/wetty-terminal.png)
 
 ## How it works
 
