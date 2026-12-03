@@ -3,10 +3,10 @@
     "step_title": "开始之前",
     "items": [
       {
-        "desc": "WeTTY 通过 SSH 连接到此 NAS，在 DSM 中打开终端窗口，因此必须启用 SSH 服务：控制面板 > 终端机和 SNMP > 启用 SSH 服务。请使用您自己的 DSM 帐户名称和密码登录；用户需要拥有此 NAS 的 SSH 访问权限（管理员默认拥有）。不支持仅密钥登录：如果此 NAS 上的 SSH 服务器不接受密码（例如设置为仅公钥登录，或被仅密钥的 SSH 服务器取代），WeTTY 将无法登录。"
+        "desc": "WeTTY 通过 SSH 打开终端。请在<b>控制面板 &gt; 终端机和 SNMP</b>中启用 SSH，并保持密码登录开启：不支持仅限密钥登录的 SSH 服务器。"
       },
       {
-        "desc": "如果您为 DSM 使用了访问控制配置文件，请在安装后将其分配给 WeTTY：控制面板 > 登录门户 > 应用程序 > WeTTY > 编辑 > 访问控制配置文件。在此之前，打开 WeTTY 时 DSM 会提示“找不到页面”。套件无法替您设置此项。"
+        "desc": "如果您使用 DSM 访问控制配置文件，请在<b>控制面板 &gt; 登录门户 &gt; 应用程序</b>中将其分配给 WeTTY。详情请参阅 <a target='_blank' href='https://docs.synocommunity.com/packages/wetty/'>WeTTY 文档</a>。"
       }
     ]
   }

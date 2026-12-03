@@ -3,10 +3,10 @@
     "step_title": "Avant de commencer",
     "items": [
       {
-        "desc": "WeTTY ouvre une fenêtre de terminal dans DSM en se connectant à ce NAS via SSH ; le service SSH doit donc être activé : Panneau de configuration > Terminal et SNMP > Activer le service SSH. Vous vous connectez avec votre propre nom de compte DSM et votre mot de passe ; l'utilisateur doit avoir accès SSH à ce NAS (les administrateurs l'ont par défaut). Les connexions par clé uniquement ne sont pas prises en charge : si le serveur SSH de ce NAS n'accepte pas les mots de passe (par exemple réglé sur clé publique uniquement, ou remplacé par un serveur SSH à clé uniquement), WeTTY ne peut pas se connecter."
+        "desc": "WeTTY ouvre un terminal via SSH. Activez SSH dans <b>Panneau de configuration &gt; Terminal et SNMP</b> et gardez la connexion par mot de passe activée : les serveurs SSH à clé uniquement ne sont pas pris en charge."
       },
       {
-        "desc": "Si vous utilisez un profil de contrôle d'accès pour DSM, attribuez-le à WeTTY après l'installation : Panneau de configuration > Portail de connexion > Applications > WeTTY > Modifier > Profil de contrôle d'accès. Tant que ce n'est pas fait, DSM répond « page introuvable » à l'ouverture de WeTTY. Un paquet ne peut pas le définir à votre place."
+        "desc": "Si vous utilisez un profil de contrôle d'accès DSM, attribuez-le à WeTTY dans <b>Panneau de configuration &gt; Portail de connexion &gt; Applications</b>. Voir la <a target='_blank' href='https://docs.synocommunity.com/packages/wetty/'>documentation WeTTY</a> pour plus de détails."
       }
     ]
   }
