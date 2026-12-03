@@ -10,13 +10,9 @@ Ext.define("SYNO.SDS.WeTTY.MainWindow", {
         this.appInstance = cfg.appInstance;   // DSM reads icon/app info from it during construction
 
         // Sign in as whoever is logged in to DSM; nothing is hardcoded and every user types their own password.
-        // The name goes in the URL (Chrome sends it as Referer) and in a cookie that nginx forwards as
-        // Remote-User (Firefox sends no Referer on WebSocket handshakes).
+        // The name goes in the URL (WeTTY reads it as a fallback); the user name WeTTY actually uses is the one DSM
+        // vouches for, which the gate in front of WeTTY sets after checking the DSM session (see service gate.js).
         var user = _S("user") || "";
-        try {
-            document.cookie = "wetty_user=" + encodeURIComponent(user) + "; path=/wetty; SameSite=Strict" +
-                (location.protocol === "https:" ? "; Secure" : "");
-        } catch (e) { /* cookies blocked: the URL still carries the name */ }
 
         this.callParent([Ext.apply({
             width: 960, height: 600, minWidth: 480, minHeight: 300,
@@ -38,14 +34,15 @@ Ext.define("SYNO.SDS.WeTTY.MainWindow", {
     },
 
     // DSM's nginx answers 404 (route missing, for example blocked by an Access Control Profile) or 502 (service down) before
-    // any of WeTTY runs, and its error page says nothing useful. So ask first whether the page is reachable and show our own
-    // help page if not.
+    // any of WeTTY runs, and WeTTY's session check answers 403 (not signed in to DSM) or 503 (cannot verify). None of
+    // those pages says anything useful. So ask first whether the page opens and show our own help page if not. The request
+    // carries the DSM token (_S("SynoToken")); that is how the check proves this window belongs to a signed-in DSM session.
     openPage: function () {
         var frame = this.getEl().child("iframe"), user = encodeURIComponent(this.user), url = "/wetty/ssh/" + user;
         if (!frame) { return; }
         function help(code) { frame.dom.src = "/webman/3rdparty/wetty/unavailable.html?code=" + code + "#u=" + user; }
-        fetch(url, {credentials: "same-origin", cache: "no-store"}).then(function (r) {
-            if (r.status === 404 || r.status >= 500) { help(r.status); } else { frame.dom.src = url; }
+        fetch(url, {credentials: "same-origin", cache: "no-store", headers: {"X-SYNO-TOKEN": _S("SynoToken") || ""}}).then(function (r) {
+            if (r.status >= 400) { help(r.status); } else { frame.dom.src = url; }
         }).catch(function () { help(0); });
     },
 

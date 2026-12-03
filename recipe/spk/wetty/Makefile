@@ -60,5 +60,7 @@ wetty_extra_install:
 	install -m 755 -d $(STAGING_DIR)/app/texts/enu
 	install -m 644 src/app/wetty.js src/app/unavailable.html src/app/unavailable.css src/app/unavailable.js $(STAGING_DIR)/app/
 	install -m 644 src/app/texts/enu/strings $(STAGING_DIR)/app/texts/enu/strings
+	install -m 755 -d $(STAGING_DIR)/share/wetty-gate
+	install -m 644 src/gate/gate.js $(STAGING_DIR)/share/wetty-gate/gate.js
 	install -m 755 -d $(STAGING_DIR)/share
 	cp -a $(STAGING_INSTALL_PREFIX)/share/wetty $(STAGING_DIR)/share/

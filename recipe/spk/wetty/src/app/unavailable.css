@@ -11,4 +11,5 @@ button { font:inherit; padding:7px 16px; border:0; border-radius:6px; background
 [hidden] { display:none !important; }
 button.link { margin-left:4px; padding:2px 10px; font-size:13px; }
 #again { margin-left:10px; color:var(--muted); font-size:13px; }
-body[data-kind="route"] .down, body[data-kind="down"] .route { display:none; }
+body[data-kind] section { display:none; }
+body[data-kind="route"] .route, body[data-kind="down"] .down, body[data-kind="session"] .session, body[data-kind="verify"] .verify { display:block; }

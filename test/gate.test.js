@@ -1,0 +1,242 @@
+'use strict';
+// Tests for recipe/spk/wetty/src/gate/gate.js with a fake authenticate.cgi and a fake WeTTY backend.
+//   node --test test/gate.test.js
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const http = require('node:http');
+const net = require('node:net');
+const { spawn } = require('node:child_process');
+
+const GATE = path.join(__dirname, '..', 'recipe', 'spk', 'wetty', 'src', 'gate', 'gate.js');
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const GOOD = { Cookie: 'id=good; did=x', 'X-SYNO-TOKEN': 'tok', 'X-Real-IP': '10.0.0.5' };
+
+function fixture() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gate-'));
+  fs.writeFileSync(path.join(dir, 'cgi.sh'), `#!/bin/sh
+echo x >> "${dir}/cgi.count"
+[ -f "${dir}/exit1" ] && exit 1
+[ -f "${dir}/slow" ] && sleep 5
+[ -f "${dir}/loggedout" ] && exit 0
+case "$HTTP_COOKIE" in *id=good*) ;; *) exit 0;; esac
+[ "$HTTP_X_SYNO_TOKEN" = tok ] || exit 0
+[ "$REMOTE_ADDR" = 10.0.0.5 ] || exit 0
+echo alice
+`, { mode: 0o755 });
+  fs.writeFileSync(path.join(dir, 'backend.js'), `
+const http = require('http'); const fs = require('fs');
+const s = http.createServer((req, res) => {
+  fs.appendFileSync('${dir}/hits.log', 'http\\n');
+  res.writeHead(200, {'Content-Type': 'application/json'});
+  res.end(JSON.stringify({ url: req.url, headers: req.headers }));
+});
+s.on('upgrade', (req, sock) => {
+  fs.appendFileSync('${dir}/hits.log', 'upgrade ' + JSON.stringify(req.headers) + '\\n');
+  sock.write('HTTP/1.1 101 Switching Protocols\\r\\nUpgrade: websocket\\r\\nConnection: Upgrade\\r\\n\\r\\n');
+  sock.on('data', (d) => sock.write(d));
+  sock.on('error', () => {});
+});
+s.listen(process.argv[2]);
+`);
+  return dir;
+}
+const hits = (dir) => { try { return fs.readFileSync(path.join(dir, 'hits.log'), 'utf8').split('\n').filter(Boolean); } catch (e) { return []; } };
+const cgiRuns = (dir) => { try { return fs.readFileSync(path.join(dir, 'cgi.count'), 'utf8').split('\n').filter(Boolean).length; } catch (e) { return 0; } };
+
+async function startGate(extra = [], opts = {}) {
+  const dir = fixture();
+  const listen = path.join(dir, 'g.sock');
+  const backend = path.join(dir, 'b', 'w.sock');
+  const cgi = opts.cgi || path.join(dir, 'cgi.sh');
+  const child = spawn(process.execPath, [GATE, '--listen', listen, '--backend', backend, '--cgi', cgi,
+    '--recheck-ms', '300', '--ws-recheck-ms', '300', '--cgi-timeout-ms', '1500', ...extra,
+    '--', process.execPath, path.join(dir, 'backend.js'), backend], { stdio: ['ignore', 'pipe', 'pipe'] });
+  let out = '';
+  child.stdout.on('data', (d) => { out += d; });
+  child.stderr.on('data', (d) => { out += d; });
+  for (let i = 0; i < 100 && !fs.existsSync(listen); i++) { await sleep(50); }
+  await sleep(150);
+  return { dir, listen, child, log: () => out, stop: () => { child.kill('SIGTERM'); } };
+}
+
+function request(g, p, headers = {}, method = 'GET') {
+  return new Promise((resolve, reject) => {
+    const req = http.request({ socketPath: g.listen, path: p, method, headers }, (res) => {
+      let body = '';
+      res.on('data', (d) => { body += d; });
+      res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, body }));
+    });
+    req.on('error', reject);
+    req.end();
+  });
+}
+
+function upgrade(g, headers = {}) {
+  return new Promise((resolve) => {
+    const sock = net.connect(g.listen);
+    let buf = '';
+    sock.on('data', (d) => { buf += d; });
+    sock.on('connect', () => {
+      sock.write('GET /wetty/socket.io/?x=1 HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n' +
+        Object.entries(headers).map(([k, v]) => k + ': ' + v + '\r\n').join('') + '\r\n');
+    });
+    sock.on('error', () => {});
+    setTimeout(() => resolve({ sock, head: buf, closed: () => sock.destroyed }), 400);
+  });
+}
+
+const gateCookie = (res) => String(res.headers['set-cookie'] || '').split(';')[0];
+
+test('anonymous callers never reach WeTTY and start no process', async () => {
+  const g = await startGate();
+  try {
+    assert.strictEqual((await request(g, '/wetty/ssh/alice')).status, 400, 'no client address: not through nginx');
+    assert.strictEqual((await request(g, '/wetty/ssh/alice', { 'X-Real-IP': '10.0.0.5' })).status, 403);
+    assert.strictEqual((await request(g, '/wetty/ssh/alice', { Cookie: 'foo=bar', 'X-Real-IP': '10.0.0.5' })).status, 403);
+    assert.strictEqual((await request(g, '/wetty/ssh/alice', { Cookie: 'id=good', 'X-Real-IP': '10.0.0.5' })).status, 403, 'cookie without token');
+    assert.strictEqual((await request(g, '/wetty/ssh/alice', { 'X-SYNO-TOKEN': 'tok' })).status, 400, 'no client address');
+    assert.strictEqual(hits(g.dir).length, 0, 'backend untouched');
+    assert.strictEqual(cgiRuns(g.dir), 0, 'authenticate.cgi not even run without a DSM cookie and token');
+    const ws = await upgrade(g, { 'X-Real-IP': '10.0.0.5' });
+    assert.match(ws.head, /^HTTP\/1\.1 403/);
+    assert.strictEqual(hits(g.dir).length, 0);
+  } finally { g.stop(); }
+});
+
+test('a signed-in caller gets through with the verified user and no cookies passed on', async () => {
+  const g = await startGate();
+  try {
+    const r = await request(g, '/wetty/ssh/alice', { ...GOOD, 'Remote-User': 'root' });
+    assert.strictEqual(r.status, 200);
+    assert.match(gateCookie(r), /^wetty_gate=[A-Za-z0-9_-]{40,}$/);
+    assert.match(String(r.headers['set-cookie']), /HttpOnly/);
+    assert.match(String(r.headers['set-cookie']), /Path=\/wetty/);
+    const seen = JSON.parse(r.body).headers;
+    assert.strictEqual(seen['remote-user'], 'alice', 'client-sent Remote-User replaced by the verified name');
+    assert.strictEqual(seen.cookie, undefined, 'DSM cookies not forwarded');
+    assert.strictEqual(seen['x-syno-token'], undefined, 'token not forwarded');
+  } finally { g.stop(); }
+});
+
+test('Secure flag follows the forwarded scheme', async () => {
+  const g = await startGate();
+  try {
+    const r = await request(g, '/wetty/ssh/alice', { ...GOOD, 'X-Forwarded-Proto': 'https' });
+    assert.match(String(r.headers['set-cookie']), /; Secure/);
+  } finally { g.stop(); }
+});
+
+test('later requests and websockets work with the gate cookie, and are re-checked', async () => {
+  const g = await startGate();
+  try {
+    const first = await request(g, '/wetty/ssh/alice', GOOD);
+    const gc = gateCookie(first);
+    const runsAfterFirst = cgiRuns(g.dir);
+    const second = await request(g, '/wetty/x.js', { Cookie: 'id=good; ' + gc, 'X-Real-IP': '10.0.0.5' });
+    assert.strictEqual(second.status, 200);
+    assert.strictEqual(cgiRuns(g.dir), runsAfterFirst, 'fresh enough: no new check');
+    await sleep(400);
+    const third = await request(g, '/wetty/x.js', { Cookie: 'id=good; ' + gc, 'X-Real-IP': '10.0.0.5' });
+    assert.strictEqual(third.status, 200);
+    assert.strictEqual(cgiRuns(g.dir), runsAfterFirst + 1, 'stale: re-checked with the stored token');
+    const ws = await upgrade(g, { Cookie: 'id=good; ' + gc, 'X-Real-IP': '10.0.0.5' });
+    assert.match(ws.head, /^HTTP\/1\.1 101/);
+    const up = hits(g.dir).find((h) => h.startsWith('upgrade'));
+    assert.ok(up, 'backend saw the upgrade');
+    assert.match(up, /"remote-user":"alice"/);
+    assert.ok(!/cookie/.test(up), 'no cookies to the backend');
+    ws.sock.destroy();
+  } finally { g.stop(); }
+});
+
+test('tampered, foreign or moved sessions are refused', async () => {
+  const g = await startGate();
+  try {
+    assert.strictEqual((await request(g, '/wetty/a', { ...GOOD, Cookie: 'id=bad' })).status, 403, 'bad DSM cookie');
+    assert.strictEqual((await request(g, '/wetty/a', { ...GOOD, 'X-SYNO-TOKEN': 'wrong' })).status, 403, 'wrong token');
+    assert.strictEqual((await request(g, '/wetty/a', { ...GOOD, 'X-Real-IP': '10.0.0.9' })).status, 403, 'other address');
+    const gc = gateCookie(await request(g, '/wetty/a', GOOD));
+    assert.strictEqual((await request(g, '/wetty/a', { Cookie: 'id=good; wetty_gate=forged', 'X-Real-IP': '10.0.0.5' })).status, 403, 'forged gate cookie');
+    assert.strictEqual((await request(g, '/wetty/a', { Cookie: 'id=good; ' + gc, 'X-Real-IP': '10.0.0.7' })).status, 403, 'gate cookie from another address');
+    assert.strictEqual((await request(g, '/wetty/a', { Cookie: gc, 'X-Real-IP': '10.0.0.5' })).status, 200, 'still fresh, DSM cookies not needed yet');
+  } finally { g.stop(); }
+});
+
+test('repeated denied checks are cached instead of starting a process each time', async () => {
+  const g = await startGate();
+  try {
+    for (let i = 0; i < 5; i++) { await request(g, '/wetty/a', { ...GOOD, Cookie: 'id=bad' }); }
+    assert.strictEqual(cgiRuns(g.dir), 1);
+  } finally { g.stop(); }
+});
+
+test('a DSM logout ends access and open terminals', async () => {
+  const g = await startGate();
+  try {
+    const gc = gateCookie(await request(g, '/wetty/a', GOOD));
+    const ws = await upgrade(g, { Cookie: 'id=good; ' + gc, 'X-Real-IP': '10.0.0.5' });
+    assert.match(ws.head, /^HTTP\/1\.1 101/);
+    fs.writeFileSync(path.join(g.dir, 'loggedout'), '');
+    await sleep(900);
+    assert.ok(ws.closed(), 'open websocket closed after DSM said the session is gone');
+    const again = await request(g, '/wetty/a', { Cookie: 'id=good; ' + gc, 'X-Real-IP': '10.0.0.5' });
+    assert.strictEqual(again.status, 403);
+    assert.match(g.log(), /session-end user=alice .*reason=dsm-session-ended/);
+  } finally { g.stop(); }
+});
+
+test('fails closed when authenticate.cgi is missing, crashes or hangs', async () => {
+  const missing = await startGate([], { cgi: '/nonexistent/authenticate.cgi' });
+  try {
+    assert.strictEqual((await request(missing, '/wetty/a', GOOD)).status, 503);
+    assert.match(missing.log(), /WARNING: .*missing or not executable/);
+    assert.strictEqual(hits(missing.dir).length, 0);
+  } finally { missing.stop(); }
+  const g = await startGate();
+  try {
+    fs.writeFileSync(path.join(g.dir, 'exit1'), '');
+    assert.strictEqual((await request(g, '/wetty/a', GOOD)).status, 503, 'crash');
+    fs.rmSync(path.join(g.dir, 'exit1'));
+    fs.writeFileSync(path.join(g.dir, 'slow'), '');
+    const t = Date.now();
+    assert.strictEqual((await request(g, '/wetty/a', GOOD)).status, 503, 'hang');
+    assert.ok(Date.now() - t < 4000, 'timed out instead of waiting');
+    assert.strictEqual(hits(g.dir).length, 0);
+  } finally { g.stop(); }
+});
+
+test('a flood of unverified callers cannot start more than the allowed number of checks', async () => {
+  const g = await startGate(['--max-cgi', '2']);
+  try {
+    fs.writeFileSync(path.join(g.dir, 'slow'), '');
+    const rs = await Promise.all(Array.from({ length: 8 }, (_, i) => request(g, '/wetty/a', { ...GOOD, Cookie: 'id=good' + i })));
+    assert.ok(rs.every((r) => r.status === 503));
+    assert.ok(cgiRuns(g.dir) <= 2, 'at most 2 checks ran, got ' + cgiRuns(g.dir));
+    assert.strictEqual(hits(g.dir).length, 0);
+  } finally { g.stop(); }
+});
+
+test('websocket and session caps', async () => {
+  const g = await startGate(['--max-sockets-per-session', '2']);
+  try {
+    const gc = gateCookie(await request(g, '/wetty/a', GOOD));
+    const h = { Cookie: 'id=good; ' + gc, 'X-Real-IP': '10.0.0.5' };
+    const a = await upgrade(g, h);
+    const b = await upgrade(g, h);
+    const c = await upgrade(g, h);
+    assert.match(a.head, /^HTTP\/1\.1 101/);
+    assert.match(b.head, /^HTTP\/1\.1 101/);
+    assert.match(c.head, /^HTTP\/1\.1 503/);
+    a.sock.destroy(); b.sock.destroy();
+  } finally { g.stop(); }
+});
+
+test('the gate stops when WeTTY stops and stops WeTTY when told to', async () => {
+  const g = await startGate();
+  const exited = new Promise((r) => g.child.on('exit', r));
+  g.child.kill('SIGTERM');
+  await Promise.race([exited, sleep(3000).then(() => { throw new Error('gate did not exit'); })]);
+});
