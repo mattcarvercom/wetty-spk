@@ -24,7 +24,7 @@ Open **WeTTY** from the DSM main menu. The window connects as the DSM user who o
 
 ## How it works
 
-- WeTTY listens on a unix socket in the package's data directory, so nothing new is exposed on the network.
+- WeTTY listens on a unix socket in the package's data directory (mode 660, owned by the package user and group `http`, so only DSM's nginx can reach it), so nothing new is exposed on the network.
 - The package declares a `web-config` / `app-portal` resource, so DSM's own nginx serves `/wetty` from that socket on the normal DSM HTTPS port. The window is therefore same-origin with DSM and works over `https://<ip>:5001` with a self-signed certificate as well as with a real domain.
 - The DSM user name reaches WeTTY through a cookie the window sets and nginx forwards as a `Remote-User` header. It only pre-fills the prompt and grants nothing; SSH always asks for the password.
 - The service runs as the package user `sc-wetty`; your shell runs as you.
