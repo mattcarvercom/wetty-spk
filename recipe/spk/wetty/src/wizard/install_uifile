@@ -3,7 +3,7 @@
     "step_title": "Before you start",
     "items": [
       {
-        "desc": "WeTTY opens a terminal window in DSM by connecting to this NAS over SSH, so the SSH service must be enabled: Control Panel > Terminal & SNMP > Enable SSH service. You sign in with your own DSM account name and password; a user needs SSH access to this NAS (administrators have it by default). Key-only logins are not supported."
+        "desc": "WeTTY opens a terminal window in DSM by connecting to this NAS over SSH, so the SSH service must be enabled: Control Panel > Terminal & SNMP > Enable SSH service. You sign in with your own DSM account name and password; a user needs SSH access to this NAS (administrators have it by default). Key-only logins are not supported: if the SSH server on this NAS does not accept passwords (for example it is set to public-key-only, or replaced by a key-only SSH server), WeTTY cannot sign in."
       },
       {
         "desc": "If you use an Access Control Profile for DSM, assign it to WeTTY after installing: Control Panel > Login Portal > Applications > WeTTY > Edit > Access Control Profile. Until you do, DSM answers \"page not found\" when WeTTY opens. A package cannot set this for you."

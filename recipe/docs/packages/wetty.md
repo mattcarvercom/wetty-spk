@@ -11,7 +11,7 @@
 
 - **SSH enabled:** Control Panel > Terminal & SNMP > Enable SSH service. WeTTY connects to this NAS over SSH; the port is read from `sshd_config`. The install wizard reminds you.
 - **Node.js v22** (Synology package, 22.23.4 or newer), installed automatically as a dependency when Package Center can find it.
-- The DSM user needs SSH access (administrators have it by default). Password logins only: SSH-key-only accounts are not supported.
+- The DSM user needs SSH access (administrators have it by default). **Password sign-in only:** WeTTY types your DSM password into `ssh` and cannot use a key or agent. If DSM's SSH server is public-key-only (`PasswordAuthentication no` in `sshd_config`), or is replaced by a key-only SSH server, WeTTY cannot sign in.
 - DSM 7.2 or later (the minimum of Synology's Node.js v22 package).
 
 ## Access Control Profile
@@ -44,6 +44,7 @@ Holds the socket and the log (`wetty.log`). There is no configuration.
 - **Window shows a login page asking for a user name:** the browser did not send the pre-fill cookie; type the name.
 - **502 right after install or start:** DSM re-renders its nginx config a moment later; reload the window.
 - **"Node.js v22 22.23.4 or newer required" in the log:** install or update the Node.js v22 package from Package Center.
+- **`Permission denied (publickey...)` right after typing the user name, with no password prompt:** the SSH server on the NAS does not accept passwords, and WeTTY only signs in with a password. Allow password logins on DSM's SSH server (`PasswordAuthentication yes`), or use a normal SSH client instead.
 - **Connection refused:** the SSH service is not enabled or listens on a port other than the one in `sshd_config`.
 
 ## Architecture Support

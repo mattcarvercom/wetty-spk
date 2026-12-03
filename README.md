@@ -14,7 +14,7 @@ window with its own taskbar button, no extra browser tab and no extra port. Buil
 
 1. **SSH must be enabled:** Control Panel > Terminal & SNMP > Enable SSH service. WeTTY signs in by connecting to this NAS over SSH (the port is read from `sshd_config`, default 22). The installer reminds you.
 2. **Node.js v22** from Package Center (22.23.4 or newer). It is installed automatically as a dependency when Package Center can find it; otherwise install it first.
-3. The DSM user needs SSH access (administrators have it by default). Password logins only: SSH-key-only accounts are not supported.
+3. The DSM user needs SSH access (administrators have it by default). **Password sign-in only:** WeTTY types your DSM password into `ssh` and has no way to use a key or agent. If DSM's SSH server is set to public-key-only (`PasswordAuthentication no` in `sshd_config`), or you replace DSM's SSH server with a key-only one, WeTTY cannot sign in and the window shows `Permission denied (publickey...)`.
 
 ## Install
 
