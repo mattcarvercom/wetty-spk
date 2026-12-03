@@ -29,19 +29,11 @@ SVC_BACKGROUND=y
 SVC_WRITE_PID=y
 
 # nginx workers run as user 'http'. The socket directory is group 'http' with the setgid bit (mode 2770), so the socket
-# WeTTY creates under umask 007 is 0660 sc-wetty:http: nginx can connect, other local users cannot, and DSM's
-# Access Control Profile for /wetty cannot be bypassed by talking to the socket directly. Set as root at install and
-# upgrade (the service user is not in group 'http', so it cannot do this itself on every start).
+# WeTTY creates under umask 007 is sc-wetty:http, no access for others (a socket's execute bits mean nothing): nginx can connect, other local users cannot, and DSM's
+# Access Control Profile for /wetty cannot be bypassed by talking to the socket directly. The package user can do
+# this itself on every start because it joins group http (SYSTEM_GROUP in the Makefile -> join-groupname).
 restrict_socket_dir () {
     chgrp http "${SYNOPKG_PKGVAR}" && chmod 2770 "${SYNOPKG_PKGVAR}"
-}
-
-service_postinst () {
-    restrict_socket_dir
-}
-
-service_postupgrade () {
-    restrict_socket_dir
 }
 
 service_prestart () {
@@ -50,6 +42,10 @@ service_prestart () {
     if ! node_ok; then
         echo "Node.js v22 >= ${MIN_NODE} is required (install or update the Node.js v22 package in Package Center)"
         exit 1    # the start wrapper ignores a return value; exit stops the start
+    fi
+    if ! restrict_socket_dir; then
+        echo "Cannot give ${SYNOPKG_PKGVAR} to group http (the package user must be in group http)"
+        exit 1
     fi
     umask 007
 }

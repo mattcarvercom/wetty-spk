@@ -27,7 +27,7 @@ Open **WeTTY** from the DSM main menu.
 
 - Anyone who can sign in to DSM can *try* to sign in over SSH through WeTTY, exactly as they could with an SSH client; the password is always required and DSM's SSH limits apply (auto-block, allowed users).
 - The user name is passed to WeTTY by nginx from a cookie the window sets; it only pre-fills the prompt and grants nothing.
-- Traffic between your browser and DSM is DSM's HTTPS. The hop DSM nginx -> WeTTY is a local unix socket (mode 660, owned by the package user and group `http`, so only DSM's nginx can reach it: other local users cannot bypass DSM's access control).
+- Traffic between your browser and DSM is DSM's HTTPS. The hop DSM nginx -> WeTTY is a local unix socket (owned by the package user and group `http`, no access for anyone else, so only DSM's nginx can reach it: other local users cannot bypass DSM's access control).
 - The package runs as its own unprivileged user. Your shell runs as *you*, via SSH.
 
 ## Known limits

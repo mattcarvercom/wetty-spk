@@ -1,6 +1,6 @@
 SPK_NAME = wetty
 SPK_VERS = 4.2.1
-SPK_REV = 3
+SPK_REV = 4
 SPK_ICON = src/wetty.png
 
 # WeTTY itself (source, package.json, pnpm-lock.yaml) comes unmodified from the pinned upstream tag via cross/wetty;
@@ -12,7 +12,8 @@ REQUIRED_MIN_DSM = 7.2
 UNSUPPORTED_ARCHS = $(filter-out $(ARMv7_ARCHS),$(32bit_ARCHS))
 UNSUPPORTED_ARCHS_REASON := no Node.js_v22 build for these archs
 
-SPK_DEPENDS = "Node.js_v22>=22.23.4"   # WeTTY 4.2.x engines: ^22.23.4
+# WeTTY 4.2.x engines: ^22.23.4 (no inline comment after the value: it ends up inside the quoted string in INFO)
+SPK_DEPENDS = "Node.js_v22>=22.23.4"
 
 MAINTAINER = mattcarvercom, butlerx
 MAINTAINER_URL = https://github.com/mattcarvercom
@@ -32,6 +33,8 @@ CHANGELOG = "Initial release with WeTTY 4.2.1."
 
 STARTABLE = yes
 SERVICE_USER = auto
+# the package user joins group http (DSM's nginx user) so it can hand the socket directory to that group
+SYSTEM_GROUP = http
 SERVICE_SETUP = src/service-setup.sh
 
 # Windowed DSM application (no service port: nginx proxies /wetty to a unix socket)

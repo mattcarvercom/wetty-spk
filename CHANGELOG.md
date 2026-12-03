@@ -1,9 +1,13 @@
 # Changelog
 
+## 4.2.1-4
+
+- Fixes 4.2.1-3, which could not be installed (the Node.js dependency string carried trailing spaces) and, once installed, left nginx unable to reach the socket because the package user could not hand it to group `http`; the package user now joins group `http`.
+
 ## 4.2.1-3
 
 - Works when DSM is opened over plain `http://` (port 5000): WeTTY's `upgrade-insecure-requests` policy made the browser request its files over HTTPS on the HTTP port, so the terminal never loaded. nginx now sends the same policy without it, and no longer passes WeTTY's HSTS header, which would have forced HTTPS for every port of the NAS hostname.
-- The socket is no longer world-accessible: mode 660, owned by the package user and group `http` (DSM's nginx), so other local users cannot reach WeTTY around DSM's Access Control Profile.
+- The socket is no longer world-accessible: owned by the package user and group `http` (DSM's nginx, which the package user now joins) with no access for anyone else, so other local users cannot reach WeTTY around DSM's Access Control Profile.
 - A missing or too-old Node.js now stops the service from starting (it used to start a throwaway process and report the package as running), and Package Center enforces Node.js 22.23.4 or newer.
 - The help page no longer fails on a malformed user name in the address.
 
