@@ -2,7 +2,8 @@
 // package's route is missing or blocked); anything else means the service itself is not answering.
 (function () {
     var q = new URLSearchParams(location.search), code = Number(q.get("code")) || 0;
-    var user = decodeURIComponent((location.hash.match(/[#&]u=([^&]*)/) || [])[1] || "");
+    var user = "";
+    try { user = decodeURIComponent((location.hash.match(/[#&]u=([^&]*)/) || [])[1] || ""); } catch (e) { /* malformed escape: no user name */ }
     var target = "/wetty/ssh/" + encodeURIComponent(user);
     document.body.setAttribute("data-kind", code === 404 ? "route" : "down");
     document.getElementById("code").textContent = code ? "DSM answered HTTP " + code + "." : "DSM did not answer.";
