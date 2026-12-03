@@ -90,6 +90,9 @@ function runCgi(cookies, token, ip) {
     const env = { HTTP_COOKIE: cookies, HTTP_X_SYNO_TOKEN: token, REMOTE_ADDR: ip, REQUEST_METHOD: 'GET' };
     execFile(opt.cgi, [], { env, timeout: CGI_TIMEOUT_MS, maxBuffer: 4096, killSignal: 'SIGKILL' }, (err, stdout) => {
       inflight--;
+      // authenticate.cgi answers "no session" with exit status 5 and no output (checked on DSM 7.4); an empty answer with
+      // status 0 means the same. Anything else that fails (cannot run, crashes, killed after the timeout) is an error.
+      if (err && err.code === 5 && !String(stdout).trim()) { resolve({ state: 'denied' }); return; }
       if (err) { resolve({ state: 'error', why: err.code || err.signal || 'exit' }); return; }
       const user = String(stdout).split('\n')[0].trim();
       if (!user) { resolve({ state: 'denied' }); return; }

@@ -20,10 +20,12 @@ function fixture() {
 echo x >> "${dir}/cgi.count"
 [ -f "${dir}/exit1" ] && exit 1
 [ -f "${dir}/slow" ] && sleep 5
-[ -f "${dir}/loggedout" ] && exit 0
-case "$HTTP_COOKIE" in *id=good*) ;; *) exit 0;; esac
-[ "$HTTP_X_SYNO_TOKEN" = tok ] || exit 0
-[ "$REMOTE_ADDR" = 10.0.0.5 ] || exit 0
+# like the real helper: no session = no output and exit status 5 (a flag file makes it exit 0 instead, which also means "no session")
+no() { [ -f "${dir}/exit0" ] && exit 0; exit 5; }
+[ -f "${dir}/loggedout" ] && no
+case "$HTTP_COOKIE" in *id=good*) ;; *) no;; esac
+[ "$HTTP_X_SYNO_TOKEN" = tok ] || no
+[ "$REMOTE_ADDR" = 10.0.0.5 ] || no
 echo alice
 `, { mode: 0o755 });
   fs.writeFileSync(path.join(dir, 'backend.js'), `
@@ -185,6 +187,29 @@ test('a DSM logout ends access and open terminals', async () => {
     const again = await request(g, '/wetty/a', { Cookie: 'id=good; ' + gc, 'X-Real-IP': '10.0.0.5' });
     assert.strictEqual(again.status, 403);
     assert.match(g.log(), /session-end user=alice .*reason=dsm-session-ended/);
+  } finally { g.stop(); }
+});
+
+test('"no session" is a refusal (403) whether the helper exits 5 or 0, and is never mistaken for a failure', async () => {
+  const g = await startGate();
+  try {
+    assert.strictEqual((await request(g, '/wetty/a', { ...GOOD, 'X-SYNO-TOKEN': 'wrong' })).status, 403, 'exit 5');
+    fs.writeFileSync(path.join(g.dir, 'exit0'), '');
+    assert.strictEqual((await request(g, '/wetty/a', { ...GOOD, 'X-SYNO-TOKEN': 'wrong2' })).status, 403, 'exit 0');
+    assert.ok(!/cannot-verify/.test(g.log()), 'never reported as a verification failure');
+  } finally { g.stop(); }
+});
+
+test('a DSM logout is noticed at the first re-check, not after repeated failures', async () => {
+  const g = await startGate();
+  try {
+    const gc = gateCookie(await request(g, '/wetty/a', GOOD));
+    const ws = await upgrade(g, { Cookie: 'id=good; ' + gc, 'X-Real-IP': '10.0.0.5' });
+    assert.match(ws.head, /^HTTP\/1\.1 101/);
+    fs.writeFileSync(path.join(g.dir, 'loggedout'), '');
+    await sleep(700);   // one re-check interval is 300 ms here; three failures would take 900 ms
+    assert.ok(ws.closed(), 'closed by the first re-check');
+    assert.match(g.log(), /reason=dsm-session-ended/);
   } finally { g.stop(); }
 });
 
