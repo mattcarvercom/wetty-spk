@@ -15,4 +15,11 @@ location ^~ /wetty {
     proxy_set_header   Connection        "upgrade";
     proxy_read_timeout 3600s;
     proxy_buffering    off;
+    # WeTTY's own headers break plain-HTTP DSM sessions and affect the whole host: its CSP carries
+    # upgrade-insecure-requests (the browser rewrites wetty.js/css to https://host:5000, which does not speak TLS, so
+    # the terminal never loads over http) and it sends HSTS with includeSubDomains (forcing https for every port of this
+    # NAS hostname for a year). Drop both and send the same policy minus upgrade-insecure-requests; HSTS stays DSM's call.
+    proxy_hide_header  Content-Security-Policy;
+    proxy_hide_header  Strict-Transport-Security;
+    add_header         Content-Security-Policy "default-src 'self'; base-uri 'self'; font-src 'self' data:; form-action 'self'; frame-ancestors 'self'; img-src 'self' data:; object-src 'none'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; script-src-attr 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self' ws://$http_host wss://$http_host" always;
 }
