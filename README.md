@@ -2,6 +2,8 @@
 
 # WeTTY for DSM
 
+> **Install from the package source:** [mattcarvercom.github.io/packages](https://mattcarvercom.github.io/packages/) has the setup steps and every package, with update notices in Package Center.
+
 A web terminal as a **window in the DSM desktop**. Open WeTTY from the main menu and you get a shell on your NAS, in a normal DSM
 window with its own taskbar button, no extra browser tab and no extra port. Built on [WeTTY](https://github.com/butlerx/wetty) 4.2.1.
 
