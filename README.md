@@ -18,6 +18,19 @@ window with its own taskbar button, no extra browser tab and no extra port. Buil
 
 ## Install
 
+### From Package Center (recommended)
+
+Add the package source once and DSM offers new versions as updates:
+
+1. In DSM open **Package Center > Settings > Package Sources** and choose **Add**.
+2. Name it anything and enter `https://mattcarvercom.github.io/packages/index.json`. It must be the `index.json` address.
+3. In the same Settings window, **Trust level** must allow publishers other than Synology.
+4. Open **Community**, find **WeTTY** and choose **Install**. DSM warns that the package is not from Synology; that is expected for every package that is not.
+
+The source also carries the other DSM packages from this account. How it works: [mattcarvercom/packages](https://github.com/mattcarvercom/packages).
+
+### Manual install
+
 Download the `.spk` for your CPU from [Releases](https://github.com/mattcarvercom/wetty-spk/releases) (`x64` = Intel/AMD, `aarch64` = 64-bit ARM, `armv7` = 32-bit ARM; Control Panel > Info Center shows your CPU), then Package Center > Manual Install.
 Open **WeTTY** from the DSM main menu.
 
