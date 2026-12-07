@@ -59,6 +59,10 @@ jobs:
           mkdir chk && tar -xOf dist/*.spk package.tgz | tar -xz -C chk
           f=$(find chk -name pty.node | head -1); echo "$f"; file "$f" | tee elf.out
           grep -q -- "${{ matrix.elf }}" elf.out
+      - name: Package Center description is translated
+        run: |
+          tar -xOf dist/*.spk INFO > INFO.out
+          for l in chs fre ger ita jpn ptb rus spn; do grep -q "^description_$l=\"" INFO.out || { echo "missing description_$l in INFO"; exit 1; }; done
       - name: Smoke test (loads every server module, so a missing file fails here)
         if: matrix.arch == 'x64'
         run: |
