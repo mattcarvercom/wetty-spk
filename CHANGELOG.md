@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.2.1-2
+
+- WeTTY can sign in to SynoCommunity's OpenSSH package when DSM's own SSH is off. It prefers DSM's sshd (which keeps DSM's auto-block, IP block list and LDAP) and uses the package's only when DSM's is not listening, reading the port from the package's `sshd_config` (no port is fixed). It then also uses the package's `ssh` client. The package's sshd must allow passwords from this NAS only (`Match Address 127.0.0.1,::1`); see the README.
+- The browser asks before the DSM page is left (F5, a link, closing the tab) while a terminal is open, because that ends the terminal.
+- The install wizard mentions the OpenSSH option (translated).
+
 ## 4.2.1-1
 
 First release. WeTTY 4.2.1 (upstream tag v4.2.1) as a window in the DSM 7 desktop.
