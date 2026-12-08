@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.2.1-5
+
+Security hardening from a review.
+
+- WeTTY checks the host key of the sshd it signs in to. Each start reads that sshd's public host keys (DSM's, or the OpenSSH package's) and `ssh` checks them strictly. Before, `ssh` accepted any server on the port, so while the sshd was down and its port was 1024 or higher (the OpenSSH package's default, or DSM's SSH moved to a high port), a program on the NAS listening there would have been handed the password typed in WeTTY, or with WeTTY Extensions the DSM session proof. If the sshd's keys change, restart WeTTY.
+- The session proof for WeTTY Extensions carries only DSM's session cookie, not every cookie the browser sends (among them `did`, which lets a device skip DSM's 2-step verification). DSM's check needs nothing else.
+
 ## 4.2.1-4
 
 - The terminal gets the keyboard cursor when the window is shown and whenever DSM activates the window, so after a password-less sign-in you can type at once instead of clicking the window first.
