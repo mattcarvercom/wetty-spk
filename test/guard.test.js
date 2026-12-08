@@ -17,6 +17,7 @@ function load(fetchStatus) {
   const win = {
     addEventListener: (t, f) => { if (!listeners.has(t)) listeners.set(t, new Set()); listeners.get(t).add(f); },
     removeEventListener: (t, f) => { listeners.get(t) && listeners.get(t).delete(f); },
+    setTimeout: (f) => { f(); return 1; },
   };
   const sandbox = {
     window: win,
@@ -97,4 +98,29 @@ test('the terminal frame stays hidden until its margin is in place; the help pag
   const bad = load(404).make();
   bad.w.openPage(); await tick();
   assert.equal(bad.frame.dom.style.visibility, undefined, 'the help page shows at once');
+});
+
+test('the keyboard cursor goes to the terminal when the window is shown and when DSM activates it', () => {
+  const { make } = load(200);
+  const { w, frame } = make();
+  const calls = [];
+  frame.dom.contentWindow = { focus: () => calls.push('window'), wetty_term: { focus: () => calls.push('term') } };
+  frame.dom.contentDocument = null;      // the gutter never finds a terminal, so the frame is shown at the end of the wait
+  w.openPage();
+  return tick().then(() => {
+    frame.listeners.load();              // the frame loaded: wait for the terminal, show it
+    assert.deepEqual(calls, ['window', 'term'], 'focused when shown');
+    calls.length = 0;
+    w.focusTerminal();
+    assert.deepEqual(calls, ['window', 'term'], 'and when DSM activates the window');
+  });
+});
+
+test('focusing never throws when the terminal page is not there (help page, frame not loaded)', () => {
+  const { make } = load(200);
+  const { w, frame } = make();
+  frame.dom.contentWindow = {};          // no wetty_term
+  assert.doesNotThrow(() => w.focusTerminal());
+  delete frame.dom.contentWindow;
+  assert.doesNotThrow(() => w.focusTerminal());
 });

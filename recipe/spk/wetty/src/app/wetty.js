@@ -46,9 +46,18 @@
             frame.contentWindow.dispatchEvent(new Event("resize"));
         } catch (e) { /* keep the size the window has */ }
     }
+    // Put the keyboard cursor in the terminal. The terminal page focuses itself when it loads, but the frame is hidden then
+    // and a hidden element cannot take the focus, and DSM may hand the focus to the window frame after that, so it is done
+    // again when the terminal is shown and whenever DSM activates the window (so a window clicked in the title bar is typeable).
+    function focusTerminal(frame) {
+        try {
+            var w = frame.contentWindow;
+            if (w && w.wetty_term) { w.focus(); w.wetty_term.focus(); }
+        } catch (e) { /* frame not ready, or not the terminal page */ }
+    }
     function showWhenReady(win, frame) {
         var tries = 0, shown = false;
-        function show() { if (!shown) { shown = true; frame.style.visibility = ""; } }
+        function show() { if (!shown) { shown = true; frame.style.visibility = ""; focusTerminal(frame); } }
         (function poll() {
             if (addGutter(frame)) {
                 sizeWindow(win, frame);
@@ -88,6 +97,7 @@
 
             this.user = user;
             this.on("beforedestroy", function () { this.stopTitleSync(); this.guardOff(); }, this);
+            this.on("activate", this.focusTerminal, this);
         },
 
         onOpen: function () {
@@ -111,6 +121,11 @@
                     frame.dom.src = url; win.guardOn();
                 }
             }).catch(function () { help(0); });
+        },
+
+        focusTerminal: function () {
+            var frame = this.getEl() && this.getEl().child("iframe");
+            if (frame) { focusTerminal(frame.dom); }
         },
 
         // Ask before the page is left while this window shows a terminal (see the top of this file)
