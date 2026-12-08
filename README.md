@@ -34,6 +34,10 @@ Match Address 127.0.0.1,::1
 
 Keep that block after all other settings in the file, check the file with `sshd -t -f <file>`, then reload the package's sshd. Know what you give up: that package is built without PAM, so passwords are checked against `/etc/shadow` without 2FA, auto-block, the IP block list, or LDAP/domain accounts, and by default only members of `administrators` may sign in (`AllowGroups`). WeTTY reads the port when it starts, so restart WeTTY after changing it. The file `/var/packages/wetty/var/ssh-target` shows which sshd the last start chose, for example `22 dsm` or `22022 openssh`.
 
+## Signing in without the password (optional extra package)
+
+WeTTY can open your shell **without asking for your password again**, using the DSM sign-in you already have. That part is a separate, optional package, **[WeTTY Extensions](https://github.com/mattcarvercom/wetty-exts-spk)** (`wetty-exts`), because it needs a PAM module and one root Task Scheduler task. WeTTY itself needs no changes: install the extension, follow its steps, and WeTTY picks it up the next time it starts. Without it, WeTTY asks for your password at the SSH prompt, as always.
+
 ## Install
 
 ### From Package Center (recommended)
@@ -57,7 +61,7 @@ Open **WeTTY** from the DSM main menu.
 ## Security notes
 
 - **Only a signed-in DSM session can reach WeTTY.** A small gate in front of WeTTY (`share/wetty-gate/gate.js`) checks the session with Synology's own helper (`authenticate.cgi`, the one other DSM apps use; spksrc's `gentoo-chroot` calls it the same way) before anything starts. Anyone else gets "403 not signed in" and no process is started on the NAS. The gate re-checks the session about every 30 seconds for new requests and about every two minutes for open terminals, and refuses everything if the check cannot be run.
-- After that, SSH works exactly as with an SSH client: the password is always required and sshd's rules apply (allowed users, etc.). The user name WeTTY uses is the DSM user the gate verified; it pre-fills the prompt.
+- After that, SSH works exactly as with an SSH client: the password is required (unless the optional WeTTY Extensions package is set up, which accepts a live DSM session instead, only from this NAS) and sshd's rules apply (allowed users, etc.). The user name WeTTY uses is the DSM user the gate verified; it pre-fills the prompt.
 - While a terminal is open, the browser asks before you leave the DSM page (F5, a link, closing the tab), because that ends the terminal. It cannot help if the browser crashes.
 - DSM's SSH log records every login attempt made through WeTTY as coming from `127.0.0.1` (the SSH hop is local), so DSM's Auto Block cannot tell which client it was and does not block it. The gate's own log (the package log) records the user and address of every session and connection, and refused requests.
 - Traffic between your browser and DSM is DSM's HTTPS. nginx talks to the gate over a local unix socket (owned by the package user and group `http`, no access for anyone else, so only DSM's nginx can reach it); the gate talks to WeTTY over a second socket in a directory only the package user can enter.

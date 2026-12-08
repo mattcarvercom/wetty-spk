@@ -28,7 +28,7 @@ function load(fetchStatus) {
   vm.runInNewContext(fs.readFileSync(FILE, 'utf8'), sandbox);
   const C = classes['SYNO.SDS.WeTTY.MainWindow'];
   const make = () => {
-    const frame = { dom: { src: '' } };
+    const frame = { dom: { src: '', style: {}, addEventListener: (t, f) => { frame.listeners[t] = f; } }, listeners: {} };
     const w = Object.assign({ user: 'alice', isDestroyed: false, getEl: () => ({ child: () => frame }) }, C);
     delete w.constructor;
     return { w, frame };
@@ -87,4 +87,14 @@ test('the same window opening its page twice counts once', async () => {
   w.openPage(); w.openPage(); await tick();
   w.guardOff();
   assert.equal(handlers().length, 0);
+});
+
+test('the terminal frame stays hidden until its margin is in place; the help page is never hidden', async () => {
+  const ok = load(200).make();
+  ok.w.openPage(); await tick();
+  assert.equal(ok.frame.dom.style.visibility, 'hidden', 'hidden while the page loads and the margin and size are applied');
+  assert.equal(typeof ok.frame.listeners.load, 'function', 'the margin is applied when the page has loaded');
+  const bad = load(404).make();
+  bad.w.openPage(); await tick();
+  assert.equal(bad.frame.dom.style.visibility, undefined, 'the help page shows at once');
 });

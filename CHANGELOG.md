@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.2.1-3
+
+- The terminal opens at 80 columns by 24 rows (the VT100 default). The window is sized from the measured cell size of the browser's font while the terminal is still hidden, and keeps its size if the browser window is too small.
+- The terminal has a small margin (6 px top and bottom, 10 px left and right) in its own background colour. Before, text started at the very edge, under the window's resize border, which made the first character of a line almost impossible to select with the mouse. The window is shown only after the margin is in place, so nothing jumps.
+- Prepared for the optional **WeTTY Extensions** package (`wetty-exts`, a separate package): when it is installed and set up, the gate hands the DSM session to its `sshpass` stand-in on a private socket (`--proof-socket`) and WeTTY signs in without a password. The gate answers only for a session DSM confirms is signed in right now and that has a terminal open. Without that package nothing changes. `ssh-target` ends in `seamless` when the sign-in uses the DSM session.
+
 ## 4.2.1-2
 
 - WeTTY can sign in to SynoCommunity's OpenSSH package when DSM's own SSH is off. It prefers DSM's sshd (which keeps DSM's auto-block, IP block list and LDAP) and uses the package's only when DSM's is not listening, reading the port from the package's `sshd_config` (no port is fixed). It then also uses the package's `ssh` client. The package's sshd must allow passwords from this NAS only (`Match Address 127.0.0.1,::1`); see the README.
