@@ -9,5 +9,19 @@
         "desc": "Si usa un perfil de control de acceso de DSM, asígnelo a WeTTY en <b>Panel de control &gt; Portal de inicio de sesión &gt; Aplicaciones</b>. Consulte la <a target='_blank' href='https://docs.synocommunity.com/packages/wetty/'>documentación de WeTTY</a> para más detalles."
       }
     ]
+  },
+  {
+    "step_title": "Opcional: abrir el terminal sin contraseña",
+    "items": [
+      {
+        "desc": "La ventana de WeTTY puede abrir su shell sin volver a pedir la contraseña, usando el inicio de sesión de DSM que ya tiene. DSM no permite que un paquete modifique por sí mismo el inicio de sesión SSH de DSM, así que hace falta una tarea en el Programador de tareas. Sin ella no cambia nada: WeTTY sigue pidiendo su contraseña."
+      },
+      {
+        "desc": "<ol><li>Abra <b>Panel de control &gt; Programador de tareas</b> y luego <b>Crear &gt; Tarea desencadenada &gt; Script definido por el usuario</b>.</li><li>Pestaña <b>General</b>: nombre <i>WeTTY seamless</i>, usuario <b>root</b>, evento <b>Arranque</b>.</li><li>Pestaña <b>Configuración de la tarea</b>, <i>Ejecutar comando</i>: <code>[ -x /usr/local/lib/wetty/seamless.sh ] || /var/packages/wetty/target/share/seamless.sh install; /usr/local/lib/wetty/seamless.sh start</code></li><li>Guarde, seleccione la tarea y haga clic en <b>Ejecutar</b>. WeTTY se reinicia (las ventanas de WeTTY abiertas se cierran).</li></ol>"
+      },
+      {
+        "desc": "La tarea copia un módulo en la carpeta /usr/local/lib/wetty (propiedad de root) y añade una línea al archivo /etc/pam.d/sshd de DSM. Las contraseñas y las claves no se ven afectadas, y la sesión de DSM solo se acepta desde el propio NAS. DSM pide su contraseña de DSM al guardar una tarea de root; WeTTY nunca la ve. Si se omite la tarea o el comando es incorrecto, no se rompe nada: WeTTY seguirá pidiendo la contraseña. La documentación de WeTTY explica cómo comprobarlo y corregirlo."
+      }
+    ]
   }
 ]

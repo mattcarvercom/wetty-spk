@@ -1,0 +1,3 @@
+pam_dsm_session.so
+sshpass
+*.o

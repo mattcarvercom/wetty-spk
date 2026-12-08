@@ -1,11 +1,12 @@
 SPK_NAME = wetty
 SPK_VERS = 4.2.1
-SPK_REV = 2
+SPK_REV = 3
 SPK_ICON = src/wetty.png
 
 # WeTTY itself (source, package.json, pnpm-lock.yaml) comes unmodified from the pinned upstream tag via cross/wetty;
+# cross/wetty-seamless builds the optional password-less sign-in pieces (PAM module and sshpass stand-in) from seamless/;
 # everything under src/ is DSM integration (desktop app, nginx template, service scripts, wizard), not a copy of upstream.
-DEPENDS = cross/wetty
+DEPENDS = cross/wetty cross/wetty-seamless
 
 REQUIRED_MIN_DSM = 7.2
 # Synology's Node.js_v22 package (os_min_ver 7.2-60085) has builds for x64, ARMv8 and 32-bit ARMv7 only
@@ -29,7 +30,7 @@ DESCRIPTION_RUS = Веб-терминал в окне рабочего стол�
 DESCRIPTION_SPN = Terminal web en una ventana del escritorio de DSM. Abra WeTTY desde el menú principal de DSM para obtener un shell en este NAS mediante SSH, con su propio usuario de DSM. Requiere que el servicio SSH esté habilitado.
 HOMEPAGE = https://github.com/butlerx/wetty
 LICENSE = MIT
-CHANGELOG = "WeTTY can sign in to the SynoCommunity OpenSSH package when DSM SSH is off, and the browser asks before the DSM page is left while a terminal is open."
+CHANGELOG = "Optional password-less sign-in: the WeTTY window can open your shell with the DSM session you already have (one-time Task Scheduler step). WeTTY can sign in to the SynoCommunity OpenSSH package when DSM SSH is off, and the browser asks before the DSM page is left while a terminal is open."
 
 STARTABLE = yes
 SERVICE_USER = auto
@@ -64,7 +65,15 @@ wetty_extra_install:
 	install -m 755 -d $(STAGING_DIR)/app/images/1x $(STAGING_DIR)/app/images/2x
 	install -m 644 src/app/images/1x/* $(STAGING_DIR)/app/images/1x/
 	install -m 644 src/app/images/2x/* $(STAGING_DIR)/app/images/2x/
+	# root script of the optional password-less sign-in (see src/seamless.sh); the package user owns this file, so the script
+	# copies what root runs to a root-owned folder first
+	install -m 755 -d $(STAGING_DIR)/share
+	install -m 755 src/seamless.sh $(STAGING_DIR)/share/seamless.sh
 	install -m 755 -d $(STAGING_DIR)/share/wetty-gate
 	install -m 644 src/gate/gate.js $(STAGING_DIR)/share/wetty-gate/gate.js
 	install -m 755 -d $(STAGING_DIR)/share
 	cp -a $(STAGING_INSTALL_PREFIX)/share/wetty $(STAGING_DIR)/share/
+	# the PAM module and sshpass stand-in built by cross/wetty-seamless (installed into the same prefix)
+	install -m 755 -d $(STAGING_DIR)/lib/security $(STAGING_DIR)/bin
+	install -m 755 $(STAGING_INSTALL_PREFIX)/lib/security/pam_dsm_session.so $(STAGING_DIR)/lib/security/
+	install -m 755 $(STAGING_INSTALL_PREFIX)/bin/sshpass $(STAGING_DIR)/bin/

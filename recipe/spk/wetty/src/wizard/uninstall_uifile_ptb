@@ -1,0 +1,10 @@
+[
+  {
+    "step_title": "Antes de desinstalar",
+    "items": [
+      {
+        "desc": "Se você configurou o login sem senha, exclua primeiro a tarefa <i>WeTTY seamless</i> no <b>Agendador de Tarefas</b> e execute <code>/usr/local/lib/wetty/seamless.sh stop</code> como root. Isso remove a linha do arquivo de login SSH do DSM e apaga as cópias; o WeTTY volta sozinho a pedir a senha."
+      }
+    ]
+  }
+]

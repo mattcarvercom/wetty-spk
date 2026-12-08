@@ -27,15 +27,16 @@ function fixture() {
   fs.writeFileSync(path.join(dir, 'fn.sh'), block);
   const dsm = path.join(dir, 'dsm_sshd_config');
   const pkg = path.join(dir, 'openssh');
+  const sdir = path.join(dir, 'seamless');   // stands for the package's own folder (bin/sshpass) and the root-owned module
   const writePkg = (text, dsm6 = false) => {
     const d = path.join(pkg, dsm6 ? 'target/var/etc' : 'var/etc');
     fs.mkdirSync(d, { recursive: true });
     fs.writeFileSync(path.join(d, 'sshd_config'), text);
   };
   const run = (fn, ...args) => execFileSync('sh', ['-c', `. "${path.join(dir, 'fn.sh')}"; ${fn} "$@"`, 'sh', ...args], {
-    env: { PATH: process.env.PATH, DSM_SSHD_CONFIG: dsm, OPENSSH_PKG: pkg }, encoding: 'utf8',
+    env: { PATH: process.env.PATH, DSM_SSHD_CONFIG: dsm, OPENSSH_PKG: pkg, SEAMLESS_BIN: path.join(sdir, 'bin/sshpass'), SEAMLESS_MODULE: path.join(sdir, 'pam_dsm_session.so'), PAM_SSHD_FILE: path.join(dir, 'no-such-pam-file'), PROOF_SOCK: '/var/p/backend/proof.sock' }, encoding: 'utf8',
   }).trim();
-  return { dir, dsm, pkg, writeDsm: (t) => fs.writeFileSync(dsm, t), writePkg, run };
+  return { dir, dsm, pkg, sdir, writeDsm: (t) => fs.writeFileSync(dsm, t), writePkg, run };
 }
 
 test('sshd_ports: Port lines in order, default 22, comments and Match blocks ignored, ListenAddress host:port added', () => {
@@ -123,8 +124,64 @@ test('DSM has several Port lines: the one that listens is used', async () => {
 });
 
 test('service-setup.sh: the package ssh client goes first in PATH only when the package sshd is chosen, and no port is hard coded', () => {
-  assert.match(src, /SSH_ENV="env PATH=\$\{OPENSSH_PKG\}\/target\/bin:\$\{PATH\} "/);
+  assert.match(src, /\[ "\$1" = openssh \] && path="\$\{OPENSSH_PKG\}\/target\/bin:\$\{path\}"/);
   assert.match(src, /--ssh-port \$\{SSH_PORT\}/);
   assert.doesNotMatch(src, /22022/);
   assert.match(src, /SERVICE_COMMAND="\$\{SSH_ENV\}/);
+});
+
+// Password-less sign-in: used when the sshpass stand-in is installed, the root-owned PAM module is there and its line is in the PAM file.
+function seamlessFixture({ shim = true, pam = true, libpam = true, module = true } = {}) {
+  const f = fixture();
+  f.pamFile = path.join(f.dir, 'pam_sshd');
+  fs.mkdirSync(path.join(f.sdir, 'bin'), { recursive: true });
+  if (shim) fs.writeFileSync(path.join(f.sdir, 'bin/sshpass'), '#!/bin/sh\n', { mode: 0o755 });
+  if (module) fs.writeFileSync(path.join(f.sdir, 'pam_dsm_session.so'), 'x');
+  fs.writeFileSync(f.pamFile, pam ? 'auth required pam_x.so\n-auth [success=4 default=ignore] /usr/local/lib/wetty/pam_dsm_session.so\n' : 'auth required pam_x.so\n');
+  fs.mkdirSync(path.join(f.pkg, 'target/sbin'), { recursive: true });
+  fs.writeFileSync(path.join(f.pkg, 'target/sbin/sshd'), libpam ? 'xx libpam.so.0 yy' : 'no pam here');
+  f.runS = (fn, ...args) => execFileSync('sh', ['-c', `. "${path.join(f.dir, 'fn.sh')}"; ${fn} "$@"`, 'sh', ...args], {
+    env: { PATH: process.env.PATH, DSM_SSHD_CONFIG: f.dsm, OPENSSH_PKG: f.pkg, SEAMLESS_BIN: path.join(f.sdir, 'bin/sshpass'), SEAMLESS_MODULE: path.join(f.sdir, 'pam_dsm_session.so'), PROOF_SOCK: '/var/p/backend/proof.sock', PAM_SSHD_FILE: f.pamFile }, encoding: 'utf8',
+  }).trim();
+  return f;
+}
+
+test('password-less, DSM sshd: the stand-in is first in PATH and the proof socket is named; no ssh client of the OpenSSH package', () => {
+  const f = seamlessFixture();
+  const e = f.runS('target_env', 'dsm');
+  assert.equal(e, `env PATH=${f.sdir}/bin:${process.env.PATH} WETTY_PROOF_SOCKET=/var/p/backend/proof.sock`);
+});
+
+test('password-less, OpenSSH package sshd built with PAM: the stand-in first, then the package ssh client', () => {
+  const f = seamlessFixture();
+  const e = f.runS('target_env', 'openssh');
+  assert.ok(e.startsWith(`env PATH=${f.sdir}/bin:${f.pkg}/target/bin:`), e);
+  assert.ok(e.includes('WETTY_PROOF_SOCKET=/var/p/backend/proof.sock'), e);
+});
+
+test('password-less, OpenSSH package sshd built without PAM: no seamless sign-in, password as before', () => {
+  const f = seamlessFixture({ libpam: false });
+  assert.equal(f.runS('target_env', 'openssh'), `env PATH=${f.pkg}/target/bin:${process.env.PATH}`);
+  assert.ok(f.runS('target_env', 'dsm').includes('WETTY_PROOF_SOCKET'), 'DSM sshd always has PAM');
+});
+
+test('password-less: without the stand-in, the module, or its line in the PAM file, nothing changes (password as before)', () => {
+  assert.equal(seamlessFixture({ shim: false }).runS('target_env', 'dsm'), '');
+  assert.equal(seamlessFixture({ module: false }).runS('target_env', 'dsm'), '', 'the root-owned module copy is gone');
+  assert.equal(seamlessFixture({ pam: false }).runS('target_env', 'dsm'), '');
+  const g = seamlessFixture({ pam: false });
+  assert.equal(g.runS('target_env', 'openssh'), `env PATH=${g.pkg}/target/bin:${process.env.PATH}`);
+});
+
+test('target_env without the password-less setup: DSM gets nothing, the OpenSSH package only its ssh client first in PATH', () => {
+  const f = fixture();
+  assert.equal(f.run('target_env', 'dsm'), '');
+  assert.ok(f.run('target_env', 'openssh').startsWith('env PATH=' + f.pkg + '/target/bin:'));
+});
+
+test('service-setup: the gate gets --proof-socket and WeTTY a dummy --ssh-pass only when the sign-in uses the DSM session', () => {
+  assert.match(src, /\*WETTY_PROOF_SOCKET\*\) GATE_PROOF="--proof-socket \$\{PROOF_SOCK\} "; SSH_PASS="--ssh-pass unused "/);
+  assert.match(src, /--backend \$\{BACKEND_SOCK\} \$\{GATE_PROOF\}-- /);
+  assert.match(src, /--ssh-auth password \$\{SSH_PASS\}--force-ssh/);
+  assert.ok(!/22023/.test(src), 'no other port is fixed in this script');
 });

@@ -1,0 +1,10 @@
+[
+  {
+    "step_title": "Prima della disinstallazione",
+    "items": [
+      {
+        "desc": "Se hai configurato l'accesso senza password, elimina prima l'attività <i>WeTTY seamless</i> in <b>Pianificazione attività</b>, poi esegui <code>/usr/local/lib/wetty/seamless.sh stop</code> come root. Rimuove la riga dal file di accesso SSH di DSM ed elimina le copie; WeTTY torna da solo a chiedere la password."
+      }
+    ]
+  }
+]

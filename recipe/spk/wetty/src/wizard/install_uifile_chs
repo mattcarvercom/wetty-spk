@@ -9,5 +9,19 @@
         "desc": "如果您使用 DSM 访问控制配置文件，请在<b>控制面板 &gt; 登录门户 &gt; 应用程序</b>中将其分配给 WeTTY。详情请参阅 <a target='_blank' href='https://docs.synocommunity.com/packages/wetty/'>WeTTY 文档</a>。"
       }
     ]
+  },
+  {
+    "step_title": "可选：无需密码打开终端",
+    "items": [
+      {
+        "desc": "WeTTY 窗口可以使用您已有的 DSM 登录，无需再次输入密码即可打开您的 Shell。DSM 不允许套件自行修改 DSM 的 SSH 登录设置，因此需要在任务计划中创建一个任务。不创建则一切照旧：WeTTY 仍会要求输入密码。"
+      },
+      {
+        "desc": "<ol><li>打开<b>控制面板 &gt; 任务计划</b>，然后选择<b>新增 &gt; 触发的任务 &gt; 用户定义的脚本</b>。</li><li><b>常规</b>选项卡：名称为 <i>WeTTY seamless</i>，用户为 <b>root</b>，事件为<b>开机</b>。</li><li><b>任务设置</b>选项卡，<i>运行命令</i>：<code>[ -x /usr/local/lib/wetty/seamless.sh ] || /var/packages/wetty/target/share/seamless.sh install; /usr/local/lib/wetty/seamless.sh start</code></li><li>保存，选择该任务并点击<b>运行</b>。WeTTY 将重新启动（已打开的 WeTTY 窗口会关闭）。</li></ol>"
+      },
+      {
+        "desc": "该任务会将一个模块复制到 root 所有的文件夹 /usr/local/lib/wetty，并在 DSM 的 /etc/pam.d/sshd 中添加一行。密码和密钥不受影响，DSM 会话仅接受来自 NAS 本机的请求。 保存 root 任务时，DSM 会要求输入您的 DSM 密码；WeTTY 不会看到该密码。如果跳过该任务或命令有误，不会有任何问题：WeTTY 仍会要求输入密码。检查和修复方法见 WeTTY 文档。"
+      }
+    ]
   }
 ]

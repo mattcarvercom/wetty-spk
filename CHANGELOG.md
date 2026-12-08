@@ -1,5 +1,14 @@
 # Changelog
 
+## 4.2.1-3 (not released)
+
+- Optional password-less sign-in: the WeTTY window opens your shell with the DSM session you already have, with DSM's sshd or with the OpenSSH package's sshd (when its PAM can use DSM's modules). One setup step, a root Task Scheduler task; until then nothing changes. See the docs page.
+  - The package now ships a PAM module (`lib/security/pam_dsm_session.so`) and an `sshpass` stand-in (`bin/sshpass`), built from `seamless/`. The gate hands the proof of the DSM session of the user named in the `ssh` prompt to the stand-in over a private socket, only for a session DSM confirms is signed in right now and has a terminal open. WeTTY is started with a dummy `--ssh-pass` so it runs `sshpass`.
+  - The root task adds one line to DSM's `/etc/pam.d/sshd` (before DSM's own rules, with a jump to DSM's success record), accepts proofs only from 127.0.0.1 / ::1, and re-applies at every boot.
+  - Hardening: root only ever loads and runs root-owned copies in `/usr/local/lib/wetty`, refreshed only when the package version in DSM's own `INFO` changes. A file changed in the package folder (owned by the package user) is never copied or run as root.
+  - `ssh-target` ends in `seamless` when the sign-in uses the DSM session. The order of sshds is unchanged (DSM's, then the OpenSSH package's).
+  - Install and uninstall wizards cover the setup and the undo (9 languages, machine-translated).
+
 ## 4.2.1-2
 
 - WeTTY can sign in to SynoCommunity's OpenSSH package when DSM's own SSH is off. It prefers DSM's sshd (which keeps DSM's auto-block, IP block list and LDAP) and uses the package's only when DSM's is not listening, reading the port from the package's `sshd_config` (no port is fixed). It then also uses the package's `ssh` client. The package's sshd must allow passwords from this NAS only (`Match Address 127.0.0.1,::1`); see the README.

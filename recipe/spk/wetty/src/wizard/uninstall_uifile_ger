@@ -1,0 +1,10 @@
+[
+  {
+    "step_title": "Vor der Deinstallation",
+    "items": [
+      {
+        "desc": "Wenn Sie die Anmeldung ohne Passwort eingerichtet haben, löschen Sie zuerst die Aufgabe <i>WeTTY seamless</i> im <b>Aufgabenplaner</b> und führen Sie dann <code>/usr/local/lib/wetty/seamless.sh stop</code> als root aus. Das entfernt die Zeile aus der SSH-Anmeldedatei von DSM und löscht die Kopien; WeTTY fragt danach von selbst wieder nach dem Passwort."
+      }
+    ]
+  }
+]

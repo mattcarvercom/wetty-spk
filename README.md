@@ -7,7 +7,7 @@
 A web terminal as a **window in the DSM desktop**. Open WeTTY from the main menu and you get a shell on your NAS, in a normal DSM
 window with its own taskbar button, no extra browser tab and no extra port. Built on [WeTTY](https://github.com/butlerx/wetty) 4.2.1.
 
-- **Signs in as you.** The window connects as the DSM user who opened it (name pre-filled; you type your own password). Nothing is hardcoded, so it works for any user or several admins.
+- **Signs in as you.** The window connects as the DSM user who opened it (name pre-filled; you type your own password, or nothing with the optional password-less sign-in below). Nothing is hardcoded, so it works for any user or several admins.
 - **Several windows.** Open as many terminals as you like; the window title follows the terminal's title.
 - **Nothing new exposed.** WeTTY listens on a unix socket and DSM's own nginx serves it under `/wetty`, so it is same-origin with DSM: it works over `https://<ip>:5001` with a self-signed certificate as well as with a real domain, and opens no new port.
 - **x86_64, arm64 and ARMv7** (DSM 7.2 and later, the minimum for Synology's Node.js v22 package).
@@ -20,7 +20,7 @@ window with its own taskbar button, no extra browser tab and no extra port. Buil
 
 ## Using SynoCommunity's OpenSSH package instead of DSM's SSH
 
-WeTTY signs in to whichever sshd is running, and picks it each time the service starts:
+WeTTY signs in to whichever sshd is running, and picks it each time the service starts (the same with or without the optional password-less sign-in below):
 
 1. **DSM's own SSH comes first** when it is listening on this NAS. It keeps DSM's sign-in rules (auto-block, the IP block list, LDAP and domain accounts).
 2. **The OpenSSH package's sshd** is used only when DSM's is not listening. WeTTY reads its port from the package's `sshd_config` (`/var/packages/openssh/var/etc/sshd_config` on DSM 7), so any port works. It then also uses the package's own `ssh` client, because that sshd offers only post-quantum key exchange, which DSM's older `ssh` cannot do.
@@ -32,7 +32,22 @@ Match Address 127.0.0.1,::1
     PasswordAuthentication yes
 ```
 
-Keep that block after all other settings in the file, check the file with `sshd -t -f <file>`, then reload the package's sshd. Know what you give up: that package is built without PAM, so passwords are checked against `/etc/shadow` without 2FA, auto-block, the IP block list, or LDAP/domain accounts, and by default only members of `administrators` may sign in (`AllowGroups`). WeTTY reads the port when it starts, so restart WeTTY after changing it. The file `/var/packages/wetty/var/ssh-target` shows which sshd the last start chose, for example `22 dsm` or `22022 openssh`.
+Keep that block after all other settings in the file, check the file with `sshd -t -f <file>`, then reload the package's sshd. Know what you give up: that package is built without PAM (the optional password-less sign-in needs one built with PAM that can use DSM's modules), so passwords are checked against `/etc/shadow` without 2FA, auto-block, the IP block list, or LDAP/domain accounts, and by default only members of `administrators` may sign in (`AllowGroups`). WeTTY reads the port when it starts, so restart WeTTY after changing it. The file `/var/packages/wetty/var/ssh-target` shows which sshd the last start chose, for example `22 dsm` or `22022 openssh`.
+
+## Password-less sign-in (optional)
+
+The window can open your shell without asking for your password again, using the DSM session you are already signed in with, with
+DSM's SSH (and the OpenSSH package's sshd when its PAM can use DSM's modules). Nothing changes until you do one setup step: a
+root Task Scheduler task (event Boot-up) with the command
+
+```
+[ -x /usr/local/lib/wetty/seamless.sh ] || /var/packages/wetty/target/share/seamless.sh install; /usr/local/lib/wetty/seamless.sh start
+```
+
+It copies a PAM module to the root-owned folder `/usr/local/lib/wetty` and adds one line to DSM's `/etc/pam.d/sshd`. The module
+accepts a live DSM session (checked again with DSM's `authenticate.cgi`), only from this NAS, and never changes how passwords or
+keys work. Everything root runs or loads is a root-owned copy, so the package user (which runs the Node.js server) cannot change it.
+Details, logs and undo: the [documentation page](recipe/docs/packages/wetty.md#signing-in-without-the-password-optional).
 
 ## Install
 
@@ -57,7 +72,7 @@ Open **WeTTY** from the DSM main menu.
 ## Security notes
 
 - **Only a signed-in DSM session can reach WeTTY.** A small gate in front of WeTTY (`share/wetty-gate/gate.js`) checks the session with Synology's own helper (`authenticate.cgi`, the one other DSM apps use; spksrc's `gentoo-chroot` calls it the same way) before anything starts. Anyone else gets "403 not signed in" and no process is started on the NAS. The gate re-checks the session about every 30 seconds for new requests and about every two minutes for open terminals, and refuses everything if the check cannot be run.
-- After that, SSH works exactly as with an SSH client: the password is always required and sshd's rules apply (allowed users, etc.). The user name WeTTY uses is the DSM user the gate verified; it pre-fills the prompt.
+- After that, SSH works exactly as with an SSH client: the password is required (unless the optional password-less sign-in is set up, which accepts a live DSM session instead, only from this NAS) and sshd's rules apply (allowed users, etc.). The user name WeTTY uses is the DSM user the gate verified; it pre-fills the prompt.
 - While a terminal is open, the browser asks before you leave the DSM page (F5, a link, closing the tab), because that ends the terminal. It cannot help if the browser crashes.
 - DSM's SSH log records every login attempt made through WeTTY as coming from `127.0.0.1` (the SSH hop is local), so DSM's Auto Block cannot tell which client it was and does not block it. The gate's own log (the package log) records the user and address of every session and connection, and refused requests.
 - Traffic between your browser and DSM is DSM's HTTPS. nginx talks to the gate over a local unix socket (owned by the package user and group `http`, no access for anyone else, so only DSM's nginx can reach it); the gate talks to WeTTY over a second socket in a directory only the package user can enter.

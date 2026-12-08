@@ -9,5 +9,19 @@
         "desc": "Wenn Sie ein DSM-Zugriffssteuerungsprofil verwenden, weisen Sie es WeTTY unter <b>Systemsteuerung &gt; Anmeldeportal &gt; Anwendungen</b> zu. Details finden Sie in der <a target='_blank' href='https://docs.synocommunity.com/packages/wetty/'>WeTTY-Dokumentation</a>."
       }
     ]
+  },
+  {
+    "step_title": "Optional: Terminal ohne Passwort öffnen",
+    "items": [
+      {
+        "desc": "Das WeTTY-Fenster kann Ihre Shell öffnen, ohne erneut nach dem Passwort zu fragen, mit der bestehenden DSM-Anmeldung. DSM erlaubt Paketen nicht, die SSH-Anmeldung von DSM selbst zu ändern, daher ist eine Aufgabe im Aufgabenplaner nötig. Ohne sie ändert sich nichts: WeTTY fragt weiterhin nach Ihrem Passwort."
+      },
+      {
+        "desc": "<ol><li>Öffnen Sie <b>Systemsteuerung &gt; Aufgabenplaner</b>, dann <b>Erstellen &gt; Ausgelöste Aufgabe &gt; Benutzerdefiniertes Skript</b>.</li><li>Registerkarte <b>Allgemein</b>: Name <i>WeTTY seamless</i>, Benutzer <b>root</b>, Ereignis <b>Hochfahren</b>.</li><li>Registerkarte <b>Aufgabeneinstellungen</b>, <i>Befehl ausführen</i>: <code>[ -x /usr/local/lib/wetty/seamless.sh ] || /var/packages/wetty/target/share/seamless.sh install; /usr/local/lib/wetty/seamless.sh start</code></li><li>Speichern, die Aufgabe auswählen und auf <b>Ausführen</b> klicken. WeTTY wird neu gestartet (offene WeTTY-Fenster werden beendet).</li></ol>"
+      },
+      {
+        "desc": "Die Aufgabe kopiert ein Modul in den root-eigenen Ordner /usr/local/lib/wetty und fügt der Datei /etc/pam.d/sshd von DSM eine Zeile hinzu. Passwörter und Schlüssel bleiben unberührt, und die DSM-Sitzung wird nur vom NAS selbst akzeptiert. DSM verlangt beim Speichern einer Root-Aufgabe Ihr DSM-Passwort; WeTTY sieht es nie. Wird die Aufgabe übersprungen oder der Befehl ist falsch, geht nichts kaputt: WeTTY fragt dann einfach weiter nach Ihrem Passwort. Die WeTTY-Dokumentation erklärt, wie man das prüft und behebt."
+      }
+    ]
   }
 ]

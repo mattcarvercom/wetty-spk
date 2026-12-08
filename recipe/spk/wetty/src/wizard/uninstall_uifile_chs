@@ -1,0 +1,10 @@
+[
+  {
+    "step_title": "卸载之前",
+    "items": [
+      {
+        "desc": "如果您设置了无密码登录，请先在<b>任务计划</b>中删除 <i>WeTTY seamless</i> 任务，然后以 root 身份运行 <code>/usr/local/lib/wetty/seamless.sh stop</code>。这会从 DSM 的 SSH 登录文件中移除该行并删除副本；WeTTY 会自动恢复为询问密码。"
+      }
+    ]
+  }
+]

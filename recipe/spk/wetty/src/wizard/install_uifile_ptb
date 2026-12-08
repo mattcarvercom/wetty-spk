@@ -9,5 +9,19 @@
         "desc": "Se você usa um perfil de controle de acesso do DSM, atribua-o ao WeTTY em <b>Painel de Controle &gt; Portal de Login &gt; Aplicativos</b>. Consulte a <a target='_blank' href='https://docs.synocommunity.com/packages/wetty/'>documentação do WeTTY</a> para mais detalhes."
       }
     ]
+  },
+  {
+    "step_title": "Opcional: abrir o terminal sem senha",
+    "items": [
+      {
+        "desc": "A janela do WeTTY pode abrir seu shell sem pedir a senha novamente, usando o login do DSM que você já tem. O DSM não permite que um pacote altere sozinho o login SSH do DSM, então é preciso uma tarefa no Agendador de Tarefas. Sem ela nada muda: o WeTTY continua pedindo sua senha."
+      },
+      {
+        "desc": "<ol><li>Abra <b>Painel de Controle &gt; Agendador de Tarefas</b> e depois <b>Criar &gt; Tarefa Acionada &gt; Script definido pelo usuário</b>.</li><li>Guia <b>Geral</b>: nome <i>WeTTY seamless</i>, usuário <b>root</b>, evento <b>Inicialização</b>.</li><li>Guia <b>Configurações da tarefa</b>, <i>Executar comando</i>: <code>[ -x /usr/local/lib/wetty/seamless.sh ] || /var/packages/wetty/target/share/seamless.sh install; /usr/local/lib/wetty/seamless.sh start</code></li><li>Salve, selecione a tarefa e clique em <b>Executar</b>. O WeTTY é reiniciado (as janelas do WeTTY abertas são encerradas).</li></ol>"
+      },
+      {
+        "desc": "A tarefa copia um módulo para a pasta /usr/local/lib/wetty (de propriedade do root) e adiciona uma linha ao arquivo /etc/pam.d/sshd do DSM. Senhas e chaves não são afetadas, e a sessão do DSM só é aceita do próprio NAS. O DSM pede sua senha do DSM ao salvar uma tarefa de root; o WeTTY nunca a vê. Se a tarefa for ignorada ou o comando estiver errado, nada quebra: o WeTTY continua pedindo a senha. A documentação do WeTTY explica como verificar e corrigir."
+      }
+    ]
   }
 ]

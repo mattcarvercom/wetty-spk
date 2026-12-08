@@ -1,0 +1,10 @@
+[
+  {
+    "step_title": "アンインストールの前に",
+    "items": [
+      {
+        "desc": "パスワードなしのサインインを設定した場合は、まず <b>タスク スケジューラ</b> の <i>WeTTY seamless</i> タスクを削除し、root で <code>/usr/local/lib/wetty/seamless.sh stop</code> を実行してください。DSM の SSH ログイン ファイルから行が削除され、コピーも削除されます。WeTTY は自動的にパスワード入力に戻ります。"
+      }
+    ]
+  }
+]

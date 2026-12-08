@@ -9,5 +9,19 @@
         "desc": "Si vous utilisez un profil de contrôle d'accès DSM, attribuez-le à WeTTY dans <b>Panneau de configuration &gt; Portail de connexion &gt; Applications</b>. Voir la <a target='_blank' href='https://docs.synocommunity.com/packages/wetty/'>documentation WeTTY</a> pour plus de détails."
       }
     ]
+  },
+  {
+    "step_title": "Facultatif : ouvrir le terminal sans mot de passe",
+    "items": [
+      {
+        "desc": "La fenêtre WeTTY peut ouvrir votre shell sans redemander le mot de passe, grâce à la session DSM déjà ouverte. DSM ne permet pas à un paquet de modifier lui-même la connexion SSH de DSM ; il faut donc une tâche dans le Planificateur de tâches. Sans elle, rien ne change : WeTTY continue de demander votre mot de passe."
+      },
+      {
+        "desc": "<ol><li>Ouvrez <b>Panneau de configuration &gt; Planificateur de tâches</b>, puis <b>Créer &gt; Tâche déclenchée &gt; Script défini par l'utilisateur</b>.</li><li>Onglet <b>Général</b> : nom <i>WeTTY seamless</i>, utilisateur <b>root</b>, événement <b>Démarrage</b>.</li><li>Onglet <b>Paramètres de la tâche</b>, <i>Exécuter la commande</i> : <code>[ -x /usr/local/lib/wetty/seamless.sh ] || /var/packages/wetty/target/share/seamless.sh install; /usr/local/lib/wetty/seamless.sh start</code></li><li>Enregistrez, puis sélectionnez la tâche et cliquez sur <b>Exécuter</b>. WeTTY redémarre (les fenêtres WeTTY ouvertes se ferment).</li></ol>"
+      },
+      {
+        "desc": "La tâche copie un module dans le dossier /usr/local/lib/wetty (propriété de root) et ajoute une ligne au fichier /etc/pam.d/sshd de DSM. Les mots de passe et les clés ne sont pas affectés, et la session DSM n'est acceptée que depuis le NAS lui-même. DSM demande votre mot de passe DSM lorsque vous enregistrez une tâche root ; WeTTY ne le voit jamais. Si la tâche est omise ou la commande incorrecte, rien ne casse : WeTTY continue simplement à demander votre mot de passe. La documentation de WeTTY explique comment vérifier et corriger."
+      }
+    ]
   }
 ]

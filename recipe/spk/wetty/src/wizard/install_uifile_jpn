@@ -9,5 +9,19 @@
         "desc": "DSM のアクセス制御プロファイルを使用している場合は、<b>コントロールパネル &gt; ログインポータル &gt; アプリケーション</b> で WeTTY に割り当ててください。詳細は <a target='_blank' href='https://docs.synocommunity.com/packages/wetty/'>WeTTY のドキュメント</a> を参照してください。"
       }
     ]
+  },
+  {
+    "step_title": "オプション: パスワードなしでターミナルを開く",
+    "items": [
+      {
+        "desc": "WeTTY ウィンドウは、すでに行った DSM のサインインを使って、パスワードを再入力せずにシェルを開けます。DSM ではパッケージが DSM の SSH ログインを自分で変更できないため、タスク スケジューラのタスクを 1 つ作成します。作成しなければ何も変わらず、WeTTY はこれまでどおりパスワードを求めます。"
+      },
+      {
+        "desc": "<ol><li><b>コントロール パネル &gt; タスク スケジューラ</b> を開き、<b>作成 &gt; トリガーされたタスク &gt; ユーザー定義のスクリプト</b> を選びます。</li><li><b>全般</b> タブ: 名前は <i>WeTTY seamless</i>、ユーザーは <b>root</b>、イベントは <b>ブートアップ</b>。</li><li><b>タスク設定</b> タブの <i>コマンドを実行</i>: <code>[ -x /usr/local/lib/wetty/seamless.sh ] || /var/packages/wetty/target/share/seamless.sh install; /usr/local/lib/wetty/seamless.sh start</code></li><li>保存し、タスクを選択して <b>実行</b> をクリックします。WeTTY が再起動します (開いている WeTTY ウィンドウは閉じます)。</li></ol>"
+      },
+      {
+        "desc": "このタスクは、root 所有のフォルダー /usr/local/lib/wetty にモジュールをコピーし、DSM の /etc/pam.d/sshd に 1 行を追加します。パスワードとキーには影響せず、DSM セッションはこの NAS 自身からのみ受け付けられます。 root のタスクを保存するとき、DSM はあなたの DSM パスワードを要求します。WeTTY がそれを見ることはありません。タスクを作成しなかった場合やコマンドが間違っていた場合も問題は起きず、WeTTY はこれまでどおりパスワードを求めます。確認と修正の方法は WeTTY のドキュメントを参照してください。"
+      }
+    ]
   }
 ]

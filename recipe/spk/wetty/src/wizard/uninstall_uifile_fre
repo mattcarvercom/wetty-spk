@@ -1,0 +1,10 @@
+[
+  {
+    "step_title": "Avant la désinstallation",
+    "items": [
+      {
+        "desc": "Si vous avez configuré la connexion sans mot de passe, supprimez d'abord la tâche <i>WeTTY seamless</i> dans le <b>Planificateur de tâches</b>, puis exécutez <code>/usr/local/lib/wetty/seamless.sh stop</code> en tant que root. Cela retire la ligne du fichier de connexion SSH de DSM et supprime les copies ; WeTTY redemande ensuite seul le mot de passe."
+      }
+    ]
+  }
+]

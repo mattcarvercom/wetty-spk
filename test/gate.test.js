@@ -39,6 +39,7 @@ s.on('upgrade', (req, sock) => {
   fs.appendFileSync('${dir}/hits.log', 'upgrade ' + JSON.stringify(req.headers) + '\\n');
   sock.write('HTTP/1.1 101 Switching Protocols\\r\\nUpgrade: websocket\\r\\nConnection: Upgrade\\r\\n\\r\\n');
   sock.on('data', (d) => sock.write(d));
+  sock.on('end', () => sock.end());   // like a real server: close our side when the client hangs up
   sock.on('error', () => {});
 });
 s.listen(process.argv[2]);
@@ -264,4 +265,107 @@ test('the gate stops when WeTTY stops and stops WeTTY when told to', async () =>
   const exited = new Promise((r) => g.child.on('exit', r));
   g.child.kill('SIGTERM');
   await Promise.race([exited, sleep(3000).then(() => { throw new Error('gate did not exit'); })]);
+});
+
+// ---- the optional session proof for the sshpass stand-in ----
+function askProof(sockPath, line) {
+  return new Promise((resolve) => {
+    const c = net.connect(sockPath);
+    let buf = '';
+    c.on('data', (d) => { buf += d; });
+    c.on('close', () => resolve(buf));
+    c.on('error', () => resolve('ERR'));
+    c.on('connect', () => c.write(line));
+  });
+}
+const proofSock = (g) => path.join(g.dir, 'b', 'proof.sock');
+
+test('proof socket: the verified user with an open terminal gets the DSM session proof, without the gate cookie', async () => {
+  const dir = fixture();
+  const listen = path.join(dir, 'g.sock'), backend = path.join(dir, 'b', 'w.sock'), proof = path.join(dir, 'b', 'proof.sock');
+  const child = spawn(process.execPath, [GATE, '--listen', listen, '--backend', backend, '--cgi', path.join(dir, 'cgi.sh'),
+    '--recheck-ms', '300', '--ws-recheck-ms', '300', '--cgi-timeout-ms', '1500', '--proof-socket', proof,
+    '--', process.execPath, path.join(dir, 'backend.js'), backend], { stdio: 'ignore' });
+  const g3 = { dir, listen, stop: () => child.kill('SIGTERM') };
+  for (let i = 0; i < 100 && !fs.existsSync(proof); i++) { await sleep(50); }
+  await sleep(150);
+  try {
+    assert.strictEqual((fs.statSync(proof).mode & 0o777).toString(8), '600', 'only the package user can connect');
+    assert.strictEqual(await askProof(proof, 'alice\n'), '\n', 'no terminal open yet: nothing');
+    const first = await request(g3, '/wetty/ssh/alice', GOOD);
+    const gc = gateCookie(first);
+    assert.strictEqual(await askProof(proof, 'alice\n'), '\n', 'a page is open but no terminal (websocket) yet: nothing');
+    const ws = await upgrade(g3, { Cookie: 'id=good; did=x; ' + gc, 'X-Real-IP': '10.0.0.5' });
+    assert.match(ws.head, /^HTTP\/1\.1 101/);
+    assert.strictEqual(await askProof(proof, 'alice\n'), 'DSM1|id=good; did=x|tok|10.0.0.5\n');
+    assert.strictEqual(await askProof(proof, 'bob\n'), '\n', 'another user: nothing');
+    assert.strictEqual(await askProof(proof, '\n'), '\n', 'no user: nothing');
+    assert.strictEqual(await askProof(proof, '-alice\n'), '\n', 'bad user name: nothing');
+    assert.strictEqual(await askProof(proof, 'alice'), '', 'no newline: no answer, the connection times out');
+    ws.sock.destroy();
+    await sleep(400);
+    assert.strictEqual(await askProof(proof, 'alice\n'), '\n', 'terminal closed: nothing');
+  } finally { g3.stop(); }
+});
+
+test('proof socket: a DSM logout ends the proof, and the number of requests is limited', async () => {
+  const dir = fixture();
+  const listen = path.join(dir, 'g.sock'), backend = path.join(dir, 'b', 'w.sock'), proof = path.join(dir, 'b', 'proof.sock');
+  const child = spawn(process.execPath, [GATE, '--listen', listen, '--backend', backend, '--cgi', path.join(dir, 'cgi.sh'),
+    '--recheck-ms', '300', '--ws-recheck-ms', '300', '--cgi-timeout-ms', '1500', '--proof-socket', proof, '--proof-per-minute', '3',
+    '--', process.execPath, path.join(dir, 'backend.js'), backend], { stdio: 'ignore' });
+  const g = { dir, listen, stop: () => child.kill('SIGTERM') };
+  for (let i = 0; i < 100 && !fs.existsSync(proof); i++) { await sleep(50); }
+  await sleep(150);
+  try {
+    const gc = gateCookie(await request(g, '/wetty/ssh/alice', GOOD));
+    const ws = await upgrade(g, { Cookie: 'id=good; ' + gc, 'X-Real-IP': '10.0.0.5' });
+    assert.match(ws.head, /^HTTP\/1\.1 101/);
+    assert.match(await askProof(proof, 'alice\n'), /^DSM1\|/);
+    fs.writeFileSync(path.join(dir, 'loggedout'), '');
+    // no wait: the proof is checked with DSM at the moment it is asked for, not at the next periodic re-check
+    assert.strictEqual(await askProof(proof, 'alice\n'), '\n', 'signed out of DSM: no proof is given, even before the next re-check');
+    assert.strictEqual(await askProof(proof, 'alice\n'), '\n');
+    assert.strictEqual(await askProof(proof, 'alice\n'), '\n', 'over the per-minute limit: still nothing');
+    ws.sock.destroy();
+  } finally { g.stop(); }
+});
+
+test('without --proof-socket there is no proof socket', async () => {
+  const g = await startGate();
+  try { assert.ok(!fs.existsSync(path.join(g.dir, 'b', 'proof.sock'))); } finally { g.stop(); }
+});
+
+test('proof socket: every refusal is logged with its reason, and a grant is logged without the proof itself', async () => {
+  const dir = fixture();
+  const listen = path.join(dir, 'g.sock'), backend = path.join(dir, 'b', 'w.sock'), proof = path.join(dir, 'b', 'proof.sock');
+  const child = spawn(process.execPath, [GATE, '--listen', listen, '--backend', backend, '--cgi', path.join(dir, 'cgi.sh'),
+    '--recheck-ms', '300', '--ws-recheck-ms', '300', '--cgi-timeout-ms', '1500', '--proof-socket', proof, '--proof-per-minute', '6',
+    '--', process.execPath, path.join(dir, 'backend.js'), backend], { stdio: ['ignore', 'pipe', 'pipe'] });
+  let log = '';
+  child.stdout.on('data', (d) => { log += d; }); child.stderr.on('data', (d) => { log += d; });
+  const g = { dir, listen };
+  for (let i = 0; i < 100 && !fs.existsSync(proof); i++) { await sleep(50); }
+  await sleep(150);
+  try {
+    await askProof(proof, 'alice\n');
+    assert.match(log, /proof-deny user=alice reason=no-open-terminal/, 'nobody has a terminal open');
+    const gc = gateCookie(await request(g, '/wetty/ssh/alice', GOOD));
+    const ws = await upgrade(g, { Cookie: 'id=good; ' + gc, 'X-Real-IP': '10.0.0.5' });
+    assert.match(ws.head, /^HTTP\/1\.1 101/);
+    assert.match(await askProof(proof, 'alice\n'), /^DSM1\|/);
+    assert.match(log, /proof-grant user=alice\n/);
+    assert.ok(!/DSM1\||id=good|tok/.test(log.replace(/"x-syno-token"[^\n]*/g, '')), 'the log never contains the proof, cookie or token');
+    await askProof(proof, 'bob\n');
+    assert.match(log, /proof-deny user=bob reason=no-open-terminal/);
+    await askProof(proof, '$(touch pwned)\n');
+    assert.match(log, /proof-deny user=\?\?\?\?\?\?\?\?\?\?\?\?\?\?\? reason=no-open-terminal|proof-deny user=[^\n]*\? reason=/, 'odd user names are logged with the odd characters replaced');
+    assert.ok(!fs.existsSync('pwned'), 'a user name is never run as a command');
+    fs.writeFileSync(path.join(dir, 'loggedout'), '');
+    await askProof(proof, 'alice\n');
+    assert.match(log, /proof-deny user=alice reason=signed-out/);
+    await askProof(proof, 'alice\n'); await askProof(proof, 'alice\n');
+    assert.match(log, /proof-deny user=alice reason=rate-limit/, 'beyond the per-minute limit');
+    ws.sock.destroy();
+  } finally { child.kill('SIGTERM'); }
 });

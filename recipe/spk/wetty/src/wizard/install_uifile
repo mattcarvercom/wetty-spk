@@ -9,5 +9,19 @@
         "desc": "If you use a DSM Access Control Profile, assign it to WeTTY under <b>Control Panel &gt; Login Portal &gt; Applications</b>. See the <a target='_blank' href='https://docs.synocommunity.com/packages/wetty/'>WeTTY documentation</a> for details."
       }
     ]
+  },
+  {
+    "step_title": "Optional: open the terminal without a password",
+    "items": [
+      {
+        "desc": "The WeTTY window can open your shell without asking for your password again, using the DSM sign-in you already have. DSM does not allow a package to change DSM's SSH sign-in by itself, so this takes one Task Scheduler task. Skip it and nothing changes: WeTTY keeps asking for your password."
+      },
+      {
+        "desc": "<ol><li>Open <b>Control Panel &gt; Task Scheduler</b>, then <b>Create &gt; Triggered Task &gt; User-defined script</b>.</li><li><b>General</b> tab: name it <i>WeTTY seamless</i>, user <b>root</b>, event <b>Boot-up</b>.</li><li><b>Task Settings</b> tab, <i>Run command</i>: <code>[ -x /usr/local/lib/wetty/seamless.sh ] || /var/packages/wetty/target/share/seamless.sh install; /usr/local/lib/wetty/seamless.sh start</code></li><li>Save, then select the task and click <b>Run</b>. WeTTY restarts (open WeTTY windows end).</li></ol>"
+      },
+      {
+        "desc": "The task copies a module to the root-owned folder /usr/local/lib/wetty and adds one line to DSM's /etc/pam.d/sshd. Passwords and keys are not affected, and the DSM session is only accepted from this NAS itself. DSM asks for your DSM password when you save a root task; WeTTY never sees it. If the task is skipped or the command is wrong, nothing breaks: WeTTY just keeps asking for your password. The documentation page for WeTTY explains how to check and fix it."
+      }
+    ]
   }
 ]

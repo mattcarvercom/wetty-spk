@@ -38,16 +38,25 @@ jobs:
           rev=$(sed -n 's/^SPK_REV *= *//p' recipe/spk/wetty/Makefile)
           grep -q "^PKG_VERS = $vers\$" recipe/cross/wetty/Makefile
           [ "v$vers-$rev" = "$GITHUB_REF_NAME" ] || { echo "tag $GITHUB_REF_NAME != v$vers-$rev"; exit 1; }
-      - name: Gate tests (the DSM session check in front of WeTTY)
+      - name: Gate and sign-in tests (the DSM session check in front of WeTTY, the choice of sshd)
         if: matrix.arch == 'x64'
-        run: node --test test/gate.test.js
+        run: node --test test/gate.test.js test/ssh-target.test.js test/guard.test.js
+      - name: Password-less sign-in tests (PAM module, sshpass stand-in, root script)
+        if: matrix.arch == 'x64'
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libpam0g-dev
+          seamless/test/run-tests.sh
+          bash seamless/test/sshpass-tests.sh
+          bash test/seamless-root.test.sh
       - name: Fetch spksrc and add the recipe
         run: |
           git init -q spksrc && cd spksrc
           git fetch -q --depth 1 https://github.com/SynoCommunity/spksrc "$SPKSRC_REF"
           git checkout -q FETCH_HEAD
           cp -r ../recipe/cross/wetty cross/wetty
+          cp -r ../recipe/cross/wetty-seamless cross/wetty-seamless
           cp -r ../recipe/spk/wetty spk/wetty
+          ../recipe/seed-seamless.sh .
       - name: Build (spksrc docker image)
         run: |
           docker run --rm -v "$PWD/spksrc:/spksrc" -w /spksrc/spk/wetty -e GITHUB_TOKEN="${{ github.token }}" \
@@ -59,6 +68,10 @@ jobs:
           mkdir chk && tar -xOf dist/*.spk package.tgz | tar -xz -C chk
           f=$(find chk -name pty.node | head -1); echo "$f"; file "$f" | tee elf.out
           grep -q -- "${{ matrix.elf }}" elf.out
+          for f in lib/security/pam_dsm_session.so bin/sshpass; do
+            file "chk/$f" | tee -a elf2.out; grep -q -- "${{ matrix.elf }}" <(file "chk/$f")
+          done
+          test -x chk/share/seamless.sh
       - name: Package Center description is translated
         run: |
           tar -xOf dist/*.spk INFO > INFO.out

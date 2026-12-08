@@ -1,0 +1,2 @@
+lib:lib/security/pam_dsm_session.so
+bin:bin/sshpass

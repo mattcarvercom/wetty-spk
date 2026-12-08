@@ -9,5 +9,19 @@
         "desc": "Se usate un profilo di controllo accessi DSM, assegnatelo a WeTTY in <b>Pannello di controllo &gt; Portale di accesso &gt; Applicazioni</b>. Per i dettagli consultate la <a target='_blank' href='https://docs.synocommunity.com/packages/wetty/'>documentazione di WeTTY</a>."
       }
     ]
+  },
+  {
+    "step_title": "Facoltativo: aprire il terminale senza password",
+    "items": [
+      {
+        "desc": "La finestra WeTTY può aprire la tua shell senza chiedere di nuovo la password, usando l'accesso DSM già effettuato. DSM non consente a un pacchetto di modificare da solo l'accesso SSH di DSM, quindi serve un'attività in Pianificazione attività. Senza di essa non cambia nulla: WeTTY continua a chiedere la password."
+      },
+      {
+        "desc": "<ol><li>Apri <b>Pannello di controllo &gt; Pianificazione attività</b>, quindi <b>Crea &gt; Attività attivata &gt; Script definito dall'utente</b>.</li><li>Scheda <b>Generale</b>: nome <i>WeTTY seamless</i>, utente <b>root</b>, evento <b>Avvio</b>.</li><li>Scheda <b>Impostazioni attività</b>, <i>Esegui comando</i>: <code>[ -x /usr/local/lib/wetty/seamless.sh ] || /var/packages/wetty/target/share/seamless.sh install; /usr/local/lib/wetty/seamless.sh start</code></li><li>Salva, poi seleziona l'attività e fai clic su <b>Esegui</b>. WeTTY si riavvia (le finestre WeTTY aperte si chiudono).</li></ol>"
+      },
+      {
+        "desc": "L'attività copia un modulo nella cartella /usr/local/lib/wetty (di proprietà di root) e aggiunge una riga al file /etc/pam.d/sshd di DSM. Password e chiavi non sono interessate e la sessione DSM è accettata solo dal NAS stesso. DSM richiede la tua password DSM quando salvi un'attività root; WeTTY non la vede mai. Se l'attività viene saltata o il comando è errato, non si rompe nulla: WeTTY continua semplicemente a chiedere la password. La documentazione di WeTTY spiega come verificare e correggere."
+      }
+    ]
   }
 ]

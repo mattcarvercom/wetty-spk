@@ -1,0 +1,10 @@
+[
+  {
+    "step_title": "Before you uninstall",
+    "items": [
+      {
+        "desc": "If you set up the password-less sign-in, delete the <i>WeTTY seamless</i> task in <b>Control Panel &gt; Task Scheduler</b> first, then run <code>/usr/local/lib/wetty/seamless.sh stop</code> as root. That removes the line from DSM's SSH sign-in file and deletes the copies; WeTTY goes back to asking for the password by itself."
+      }
+    ]
+  }
+]
