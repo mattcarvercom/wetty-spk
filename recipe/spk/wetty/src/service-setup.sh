@@ -9,8 +9,10 @@ MIN_NODE="22.23.4"          # WeTTY 4.2.x engines: ^22.23.4 || ^24.22.1 || >=26.
 GATE_JS="${SYNOPKG_PKGDEST}/share/wetty-gate/gate.js"
 WETTY_SOCK="${SYNOPKG_PKGVAR}/wetty.sock"                  # public: nginx -> gate
 BACKEND_SOCK="${SYNOPKG_PKGVAR}/backend/wetty.sock"        # private: gate -> WeTTY (directory is mode 700)
-# ssh options for the local login: only errors are printed (no "Permanently added ... to the list of known hosts")
+# ssh options for the local login: only errors are printed
 SSH_CONFIG="${SYNOPKG_PKGVAR}/ssh_config"
+# The host keys of the sshd WeTTY signs in to, written at each start from that sshd's own public keys (see known_hosts_lines)
+KNOWN_HOSTS="${SYNOPKG_PKGVAR}/known_hosts"
 # Fixed Origin: nginx sends exactly this and WeTTY allows only this
 WETTY_ORIGIN="http://wetty.invalid"
 
@@ -85,6 +87,25 @@ seamless_ok () {
     esac
 }
 
+# known_hosts lines for the chosen sshd, from its own public host keys (world-readable), so that ssh checks it really is that
+# sshd. Without them ssh would take any server on the port: when the sshd is down (stopped, restarting, upgrading), any program
+# on the NAS could listen on a port of 1024 or higher (the OpenSSH package's default port, or DSM's SSH moved to a high port) and would
+# be handed the password typed in WeTTY, or, with WeTTY Extensions, the proof of the DSM session. $1 = dsm|openssh, $2 = port
+DSM_HOST_KEYS="${DSM_HOST_KEYS:-/etc/ssh}"
+known_hosts_lines () {
+    case "$1" in
+    openssh) dirs="${OPENSSH_PKG}/var/etc ${OPENSSH_PKG}/target/var/etc" ;;   # DSM 7, DSM 6
+    *) dirs="${DSM_HOST_KEYS}" ;;
+    esac
+    if [ "$2" = 22 ]; then host="127.0.0.1"; else host="[127.0.0.1]:$2"; fi
+    for d in ${dirs}; do
+        for k in "${d}"/ssh_host_*_key.pub; do
+            [ -r "${k}" ] || continue
+            awk -v h="${host}" 'NF >= 2 && $1 ~ /^(ssh-|ecdsa-|sk-)/ { print h, $1, $2; exit }' "${k}"
+        done
+    done
+}
+
 # The environment prefix for the service command for a target kind
 target_env () {
     path="${PATH}"
@@ -114,7 +135,7 @@ node_ok () {
 }
 
 # The gate starts WeTTY itself (everything after "--") and stops with it
-SERVICE_COMMAND="${SSH_ENV}${NODE_BIN} ${GATE_JS} --listen ${WETTY_SOCK} --backend ${BACKEND_SOCK} ${GATE_PROOF}-- ${NODE_BIN} ${WETTY_HOME}/build/main.js --socket ${BACKEND_SOCK} --base /wetty --title WeTTY --ssh-host 127.0.0.1 --ssh-port ${SSH_PORT} --ssh-auth password ${SSH_PASS}--force-ssh --known-hosts /dev/null --ssh-config ${SSH_CONFIG} --allowed-origin ${WETTY_ORIGIN}"
+SERVICE_COMMAND="${SSH_ENV}${NODE_BIN} ${GATE_JS} --listen ${WETTY_SOCK} --backend ${BACKEND_SOCK} ${GATE_PROOF}-- ${NODE_BIN} ${WETTY_HOME}/build/main.js --socket ${BACKEND_SOCK} --base /wetty --title WeTTY --ssh-host 127.0.0.1 --ssh-port ${SSH_PORT} --ssh-auth password ${SSH_PASS}--force-ssh --known-hosts ${KNOWN_HOSTS} --ssh-config ${SSH_CONFIG} --allowed-origin ${WETTY_ORIGIN}"
 SVC_CWD="${WETTY_HOME}"
 SVC_BACKGROUND=y
 SVC_WRITE_PID=y
@@ -130,6 +151,9 @@ restrict_socket_dir () {
 service_prestart () {
     rm -f "${WETTY_SOCK}" "${BACKEND_SOCK}" "${PROOF_SOCK}"
     printf 'Host *\n    LogLevel ERROR\n' > "${SSH_CONFIG}"
+    # WeTTY turns strict host key checking on when it is given a known_hosts file; an sshd whose keys cannot be read is refused
+    known_hosts_lines "${SSH_TARGET#* }" "${SSH_PORT}" > "${KNOWN_HOSTS}"
+    [ -s "${KNOWN_HOSTS}" ] || echo "No readable host key for the ${SSH_TARGET#* } sshd: WeTTY cannot sign in (Host key verification failed) until it has one; then restart WeTTY"
     case "${SSH_ENV}" in *WETTY_PROOF_SOCKET*) echo "${SSH_TARGET} seamless" ;; *) echo "${SSH_TARGET}" ;; esac > "${SYNOPKG_PKGVAR}/ssh-target"   # which sshd this start chose, for troubleshooting
     if ! node_ok; then
         echo "Node.js v22 >= ${MIN_NODE} is required (install or update the Node.js v22 package in Package Center)"

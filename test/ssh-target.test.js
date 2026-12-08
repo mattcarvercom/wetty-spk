@@ -34,7 +34,7 @@ function fixture() {
     fs.writeFileSync(path.join(d, 'sshd_config'), text);
   };
   const run = (fn, ...args) => execFileSync('sh', ['-c', `. "${path.join(dir, 'fn.sh')}"; ${fn} "$@"`, 'sh', ...args], {
-    env: { PATH: process.env.PATH, DSM_SSHD_CONFIG: dsm, OPENSSH_PKG: pkg, SEAMLESS_BIN: path.join(sdir, 'bin/sshpass'), SEAMLESS_MODULE: path.join(sdir, 'pam_dsm_session.so'), PAM_SSHD_FILE: path.join(dir, 'no-such-pam-file'), PROOF_SOCK: '/var/p/backend/proof.sock' }, encoding: 'utf8',
+    env: { PATH: process.env.PATH, DSM_SSHD_CONFIG: dsm, OPENSSH_PKG: pkg, SEAMLESS_BIN: path.join(sdir, 'bin/sshpass'), SEAMLESS_MODULE: path.join(sdir, 'pam_dsm_session.so'), PAM_SSHD_FILE: path.join(dir, 'no-such-pam-file'), PROOF_SOCK: '/var/p/backend/proof.sock', DSM_HOST_KEYS: path.join(dir, 'etc-ssh') }, encoding: 'utf8',
   }).trim();
   return { dir, dsm, pkg, sdir, writeDsm: (t) => fs.writeFileSync(dsm, t), writePkg, run };
 }
@@ -184,4 +184,42 @@ test('service-setup: the gate gets --proof-socket and WeTTY a dummy --ssh-pass o
   assert.match(src, /--backend \$\{BACKEND_SOCK\} \$\{GATE_PROOF\}-- /);
   assert.match(src, /--ssh-auth password \$\{SSH_PASS\}--force-ssh/);
   assert.ok(!/22023/.test(src), 'no other port is fixed in this script');
+});
+
+// Host keys: WeTTY checks that the sshd it signs in to is that sshd, from its own public host keys
+const ED = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIExampleExampleExampleExampleExampleExampleEx root@nas';
+const EC = 'ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYExample= root@nas';
+function keys(dir, files) { fs.mkdirSync(dir, { recursive: true }); for (const [n, t] of Object.entries(files)) fs.writeFileSync(path.join(dir, n), t + '\n'); }
+
+test('known_hosts_lines, DSM sshd: one line per public host key, for 127.0.0.1 on port 22 and [127.0.0.1]:port otherwise', () => {
+  const f = fixture();
+  keys(path.join(f.dir, 'etc-ssh'), { 'ssh_host_ed25519_key.pub': ED, 'ssh_host_ecdsa_key.pub': EC, 'ssh_host_ed25519_key': 'PRIVATE', 'sshd_config': 'Port 22' });
+  const l22 = f.run('known_hosts_lines', 'dsm', '22').split('\n').sort();
+  assert.deepEqual(l22, [`127.0.0.1 ${EC.split(' ').slice(0, 2).join(' ')}`, `127.0.0.1 ${ED.split(' ').slice(0, 2).join(' ')}`]);
+  const l2222 = f.run('known_hosts_lines', 'dsm', '2222').split('\n');
+  assert.ok(l2222.every((l) => l.startsWith('[127.0.0.1]:2222 ')), l2222.join('|'));
+  assert.ok(!f.run('known_hosts_lines', 'dsm', '22').includes('PRIVATE'), 'only .pub files are read');
+});
+
+test('known_hosts_lines, OpenSSH package sshd: its own keys (DSM 7 and DSM 6 layouts), never DSM\'s', () => {
+  const f = fixture();
+  keys(path.join(f.dir, 'etc-ssh'), { 'ssh_host_ecdsa_key.pub': EC });
+  keys(path.join(f.pkg, 'var/etc'), { 'ssh_host_ed25519_key.pub': ED });
+  assert.equal(f.run('known_hosts_lines', 'openssh', '22022'), `[127.0.0.1]:22022 ${ED.split(' ').slice(0, 2).join(' ')}`);
+  const g = fixture();
+  keys(path.join(g.pkg, 'target/var/etc'), { 'ssh_host_ed25519_key.pub': ED });
+  assert.equal(g.run('known_hosts_lines', 'openssh', '22022'), `[127.0.0.1]:22022 ${ED.split(' ').slice(0, 2).join(' ')}`);
+});
+
+test('known_hosts_lines: no readable key, or a file that is not a key: nothing (ssh then refuses the sshd; it never trusts blindly)', () => {
+  const f = fixture();
+  assert.equal(f.run('known_hosts_lines', 'dsm', '22'), '');
+  keys(path.join(f.dir, 'etc-ssh'), { 'ssh_host_bogus_key.pub': 'not a key at all' });
+  assert.equal(f.run('known_hosts_lines', 'dsm', '22'), '');
+});
+
+test('service-setup: WeTTY is given the generated known_hosts (strict host key checking), never /dev/null', () => {
+  assert.match(src, /--known-hosts \$\{KNOWN_HOSTS\}/);
+  assert.doesNotMatch(src, /--known-hosts \/dev\/null/);
+  assert.match(src, /known_hosts_lines "\$\{SSH_TARGET#\* \}" "\$\{SSH_PORT\}" > "\$\{KNOWN_HOSTS\}"/);
 });

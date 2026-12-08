@@ -55,6 +55,7 @@ The optional **WeTTY Extensions** package (`wetty-exts`, [documentation](https:/
 - **"Node.js v22 22.23.4 or newer required" in the log:** install or update the Node.js v22 package from Package Center.
 - **`Permission denied (publickey...)` right after typing the user name, with no password prompt:** the SSH server on the NAS does not accept passwords, and WeTTY only signs in with a password. Allow password logins on DSM's SSH server (`PasswordAuthentication yes`), or use a normal SSH client instead.
 - **Connection refused:** the SSH service is not enabled (or the OpenSSH package's sshd is not running), or its port changed after WeTTY started: restart WeTTY. `/var/packages/wetty/var/ssh-target` shows which sshd the last start chose.
+- **`Host key verification failed`:** WeTTY checks that it is talking to the NAS's own sshd, using that sshd's host keys, which it reads each time it starts. If the keys changed since (DSM regenerated them, or the OpenSSH package was reinstalled), restart WeTTY in Package Center. If it still fails, the sshd on that port is not the one whose keys WeTTY read: check what listens there.
 
 ### Using SynoCommunity's OpenSSH package instead of DSM's SSH
 

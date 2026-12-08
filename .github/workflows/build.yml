@@ -38,9 +38,9 @@ jobs:
           rev=$(sed -n 's/^SPK_REV *= *//p' recipe/spk/wetty/Makefile)
           grep -q "^PKG_VERS = $vers\$" recipe/cross/wetty/Makefile
           [ "v$vers-$rev" = "$GITHUB_REF_NAME" ] || { echo "tag $GITHUB_REF_NAME != v$vers-$rev"; exit 1; }
-      - name: Gate tests (the DSM session check in front of WeTTY)
+      - name: Gate tests (the DSM session check in front of WeTTY) and the sshd choice and host keys
         if: matrix.arch == 'x64'
-        run: node --test test/gate.test.js
+        run: node --test test/gate.test.js test/ssh-target.test.js
       - name: Fetch spksrc and add the recipe
         run: |
           git init -q spksrc && cd spksrc
