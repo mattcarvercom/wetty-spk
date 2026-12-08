@@ -10,6 +10,21 @@
         remove: function () { if (live > 0 && --live === 0) { window.removeEventListener("beforeunload", ask); } }
     };
 
+    // WeTTY draws the terminal edge to edge, so the first character of a line sits under the window's resize border and is
+    // almost impossible to select with the mouse. Give the terminal a small margin (the iframe is same-origin). xterm.js fits
+    // its grid to what is left, so no column is cut off. The margin takes the terminal's own background colour, which depends
+    // on WeTTY's theme and exists only once the terminal is drawn, so this runs a few times after the page loads.
+    function addGutter(frame) {
+        try {
+            var doc = frame.contentDocument, view = frame.contentWindow, vp = doc && doc.querySelector(".xterm-viewport");
+            if (!vp) { return; }
+            var st = doc.getElementById("wetty-gutter");
+            if (!st) { st = doc.createElement("style"); st.id = "wetty-gutter"; doc.head.appendChild(st); }
+            var css = "html,body{background:" + view.getComputedStyle(vp).backgroundColor + "}.xterm{padding:6px 10px;box-sizing:border-box}";
+            if (st.textContent !== css) { st.textContent = css; view.dispatchEvent(new Event("resize")); }
+        } catch (e) { /* frame not ready, or not the terminal page (the help page has no .xterm) */ }
+    }
+
     Ext.define("SYNO.SDS.WeTTY.Application", {
         extend: "SYNO.SDS.AppInstance",
         appWindowName: "SYNO.SDS.WeTTY.MainWindow"
@@ -54,7 +69,10 @@
             if (!frame) { return; }
             function help(code) { frame.dom.src = "/webman/3rdparty/wetty/unavailable.html?code=" + code + "#u=" + user; }
             fetch(url, {credentials: "same-origin", cache: "no-store", headers: {"X-SYNO-TOKEN": _S("SynoToken") || ""}}).then(function (r) {
-                if (r.status >= 400) { help(r.status); } else { frame.dom.src = url; win.guardOn(); }
+                if (r.status >= 400) { help(r.status); } else {
+                    frame.dom.src = url; win.guardOn();
+                    frame.dom.addEventListener("load", function () { [0, 400, 1500, 4000].forEach(function (ms) { window.setTimeout(function () { addGutter(frame.dom); }, ms); }); });
+                }
             }).catch(function () { help(0); });
         },
 

@@ -8,6 +8,7 @@
   - Hardening: root only ever loads and runs root-owned copies in `/usr/local/lib/wetty`, refreshed only when the package version in DSM's own `INFO` changes. A file changed in the package folder (owned by the package user) is never copied or run as root.
   - `ssh-target` ends in `seamless` when the sign-in uses the DSM session. The order of sshds is unchanged (DSM's, then the OpenSSH package's).
   - Install and uninstall wizards cover the setup and the undo (9 languages, machine-translated).
+- The terminal now has a small margin (6 px top and bottom, 10 px left and right) inside its window, in the terminal's own background colour. Before, text started at the very edge, under the window's resize border, which made the first character of a line almost impossible to select with the mouse.
 
 ## 4.2.1-2
 
