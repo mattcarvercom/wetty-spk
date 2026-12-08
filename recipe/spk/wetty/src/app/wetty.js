@@ -26,11 +26,36 @@
             return true;
         } catch (e) { return false; /* frame not ready, or not the terminal page */ }
     }
-    function showWhenReady(frame) {
+    // A new window opens with a terminal of 80 columns by 24 rows (the VT100 default). The cell size depends on the browser's
+    // font, so it is measured from the live terminal (its screen size divided by its columns and rows), and the DSM window is
+    // grown or shrunk by the difference. It is done while the frame is still hidden, so nothing visibly resizes. If the browser
+    // window is too small for that, the window keeps the size it has and the terminal simply has fewer rows or columns.
+    var COLS = 80, ROWS = 24, PAD_X = 20, PAD_Y = 12;
+    function sizeWindow(win, frame) {
+        try {
+            var doc = frame.contentDocument, term = frame.contentWindow.wetty_term, sc = doc.querySelector(".xterm-screen"),
+                vp = doc.querySelector(".xterm-viewport");
+            if (!term || !sc || !vp || !term.cols || !term.rows) { return; }
+            var cw = sc.clientWidth / term.cols, ch = sc.clientHeight / term.rows,
+                scrollbar = frame.clientWidth - vp.clientWidth,
+                dw = Math.ceil(COLS * cw) + PAD_X + scrollbar + 1 - frame.clientWidth,
+                dh = Math.ceil(ROWS * ch) + PAD_Y + 1 - frame.clientHeight,
+                w = win.getWidth() + dw, h = win.getHeight() + dh, room = Ext.getBody().getViewSize();
+            if (w < win.minWidth || h < win.minHeight || w > room.width || h > room.height) { return; }
+            win.setSize(w, h);
+            frame.contentWindow.dispatchEvent(new Event("resize"));
+        } catch (e) { /* keep the size the window has */ }
+    }
+    function showWhenReady(win, frame) {
         var tries = 0, shown = false;
         function show() { if (!shown) { shown = true; frame.style.visibility = ""; } }
         (function poll() {
-            if (addGutter(frame)) { window.setTimeout(show, 150); window.setTimeout(function () { addGutter(frame); }, 1500); return; }
+            if (addGutter(frame)) {
+                sizeWindow(win, frame);
+                window.setTimeout(show, 150);
+                window.setTimeout(function () { addGutter(frame); }, 1500);
+                return;
+            }
             if (++tries > 80) { show(); return; }   // about 4 s: never leave the window blank
             window.setTimeout(poll, 50);
         })();
@@ -82,7 +107,7 @@
             fetch(url, {credentials: "same-origin", cache: "no-store", headers: {"X-SYNO-TOKEN": _S("SynoToken") || ""}}).then(function (r) {
                 if (r.status >= 400) { help(r.status); } else {
                     frame.dom.style.visibility = "hidden";
-                    frame.dom.addEventListener("load", function () { showWhenReady(frame.dom); });
+                    frame.dom.addEventListener("load", function () { showWhenReady(win, frame.dom); });
                     frame.dom.src = url; win.guardOn();
                 }
             }).catch(function () { help(0); });
