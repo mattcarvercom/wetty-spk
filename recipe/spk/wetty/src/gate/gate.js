@@ -297,7 +297,7 @@ setInterval(() => {
 
 // ---- session proof for a helper (optional) -----------------------------------------------------------------------
 // With --proof-socket, a helper that runs as the package user (the sshpass stand-in that WeTTY starts) can ask for
-// the proof of a user's DSM session: "DSM1|<Cookie header>|<X-SYNO-TOKEN>|<client IP>". DSM's sshd (or the OpenSSH
+// the proof of a user's DSM session: "DSM1|id=<DSM session cookie>|<X-SYNO-TOKEN>|<client IP>". DSM's sshd (or the OpenSSH
 // package's) accepts that as the login through the WeTTY Extensions package's PAM module, which runs authenticate.cgi with it, so the user is
 // not asked for a password again.
 // The gate hands it out only for the user the helper names, and only for a session that DSM verified a moment ago and
@@ -314,9 +314,9 @@ function proofRecord(user) {
   return best || null;
 }
 function proofString(best) {
-  // the gate's own cookie is not part of the DSM session
-  const cookies = best.cookies.split(';').map((c) => c.trim()).filter((c) => c && !c.startsWith(COOKIE + '=')).join('; ');
-  return 'DSM1|' + cookies + '|' + best.token + '|' + best.ip;
+  // Only DSM's session cookie: with the token and the client address it is all authenticate.cgi needs (checked on DSM 7.4).
+  // The browser's other cookies stay here; "did", among them, lets that device skip DSM's 2-step verification for months.
+  return 'DSM1|id=' + getCookie(best.cookies, 'id') + '|' + best.token + '|' + best.ip;
 }
 
 function startProofServer() {

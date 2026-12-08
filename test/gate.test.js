@@ -280,7 +280,7 @@ function askProof(sockPath, line) {
 }
 const proofSock = (g) => path.join(g.dir, 'b', 'proof.sock');
 
-test('proof socket: the verified user with an open terminal gets the DSM session proof, without the gate cookie', async () => {
+test('proof socket: the verified user with an open terminal gets the DSM session proof: the session cookie only', async () => {
   const dir = fixture();
   const listen = path.join(dir, 'g.sock'), backend = path.join(dir, 'b', 'w.sock'), proof = path.join(dir, 'b', 'proof.sock');
   const child = spawn(process.execPath, [GATE, '--listen', listen, '--backend', backend, '--cgi', path.join(dir, 'cgi.sh'),
@@ -295,9 +295,9 @@ test('proof socket: the verified user with an open terminal gets the DSM session
     const first = await request(g3, '/wetty/ssh/alice', GOOD);
     const gc = gateCookie(first);
     assert.strictEqual(await askProof(proof, 'alice\n'), '\n', 'a page is open but no terminal (websocket) yet: nothing');
-    const ws = await upgrade(g3, { Cookie: 'id=good; did=x; ' + gc, 'X-Real-IP': '10.0.0.5' });
+    const ws = await upgrade(g3, { Cookie: 'did=x; ' + gc + '; id=good; xid=no; stay_login=1', 'X-Real-IP': '10.0.0.5' });
     assert.match(ws.head, /^HTTP\/1\.1 101/);
-    assert.strictEqual(await askProof(proof, 'alice\n'), 'DSM1|id=good; did=x|tok|10.0.0.5\n');
+    assert.strictEqual(await askProof(proof, 'alice\n'), 'DSM1|id=good|tok|10.0.0.5\n', 'not did, not the gate cookie, not a cookie whose name only ends in id');
     assert.strictEqual(await askProof(proof, 'bob\n'), '\n', 'another user: nothing');
     assert.strictEqual(await askProof(proof, '\n'), '\n', 'no user: nothing');
     assert.strictEqual(await askProof(proof, '-alice\n'), '\n', 'bad user name: nothing');
