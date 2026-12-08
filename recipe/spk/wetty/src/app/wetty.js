@@ -35,7 +35,7 @@
         try {
             var doc = frame.contentDocument, term = frame.contentWindow.wetty_term, sc = doc.querySelector(".xterm-screen"),
                 vp = doc.querySelector(".xterm-viewport");
-            if (!term || !sc || !vp || !term.cols || !term.rows) { return; }
+            if (win.hasSavedSize || !term || !sc || !vp || !term.cols || !term.rows) { return; }
             var cw = sc.clientWidth / term.cols, ch = sc.clientHeight / term.rows,
                 scrollbar = frame.clientWidth - vp.clientWidth,
                 dw = Math.ceil(COLS * cw) + PAD_X + scrollbar + 1 - frame.clientWidth,
@@ -96,6 +96,10 @@
             }, cfg)]);
 
             this.user = user;
+            // DSM gives every window the size and position this user last left the app at (the "restoreSizePos" user setting), so
+            // a window that has one is not measured and resized again (that would undo a size the user chose); only a window
+            // without one, the first ever, is sized to 80x24 below.
+            try { var saved = cfg.appInstance.getUserSettings("restoreSizePos"); this.hasSavedSize = !!(saved && saved.width && saved.height); } catch (e) { this.hasSavedSize = false; }
             this.on("beforedestroy", function () { this.stopTitleSync(); this.guardOff(); }, this);
             this.on("activate", this.focusTerminal, this);
         },

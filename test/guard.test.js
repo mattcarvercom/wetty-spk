@@ -21,10 +21,10 @@ function load(fetchStatus) {
   };
   const sandbox = {
     window: win,
-    Ext: { define: (name, cfg) => { classes[name] = cfg; } },
+    Ext: { define: (name, cfg) => { classes[name] = cfg; }, apply: Object.assign, getBody: () => ({ getViewSize: () => ({ width: 1400, height: 900 }) }) },
     _S: (k) => ({ user: 'alice', SynoToken: 'tok' }[k] || ''),
     fetch: () => Promise.resolve({ status: typeof fetchStatus === 'function' ? fetchStatus() : (fetchStatus || 200) }),
-    encodeURIComponent,
+    encodeURIComponent, Event: class Event {},
   };
   vm.runInNewContext(fs.readFileSync(FILE, 'utf8'), sandbox);
   const C = classes['SYNO.SDS.WeTTY.MainWindow'];
@@ -34,7 +34,7 @@ function load(fetchStatus) {
     delete w.constructor;
     return { w, frame };
   };
-  return { make, handlers: () => [...(listeners.get('beforeunload') || [])], classes };
+  return { C, make, handlers: () => [...(listeners.get('beforeunload') || [])], classes };
 }
 
 test('a window whose terminal page opened asks before the DSM page is left', async () => {
@@ -123,4 +123,36 @@ test('focusing never throws when the terminal page is not there (help page, fram
   assert.doesNotThrow(() => w.focusTerminal());
   delete frame.dom.contentWindow;
   assert.doesNotThrow(() => w.focusTerminal());
+});
+
+function openWith(saved, cols, rows) {
+  const { C, make } = load(200);
+  const ctor = { callParent() {}, on() {} };
+  C.constructor.call(ctor, { appInstance: { getUserSettings: () => saved } });
+  const { w, frame } = make();
+  const calls = [];
+  const doc = {
+    querySelector: (sel) => ({ '.xterm-viewport': { clientWidth: 640 }, '.xterm-screen': { clientWidth: cols * 8, clientHeight: rows * 16 } }[sel] || null),
+    getElementById: () => null, createElement: () => ({}), head: { appendChild() {} },
+  };
+  frame.dom.contentDocument = doc;
+  frame.dom.contentWindow = { wetty_term: { cols, rows, focus() {} }, focus() {}, getComputedStyle: () => ({ backgroundColor: '#000' }), dispatchEvent() {} };
+  frame.dom.clientWidth = 660; frame.dom.clientHeight = 400;
+  Object.assign(w, { hasSavedSize: ctor.hasSavedSize, minWidth: 480, minHeight: 300, getWidth: () => 700, getHeight: () => 440, setSize: (a, b) => calls.push([a, b]) });
+  w.openPage();
+  return tick().then(() => { frame.listeners.load(); return { saved: ctor.hasSavedSize, calls }; });
+}
+
+test('the first window ever (no size saved by DSM) is sized to 80x24 once', async () => {
+  for (const none of [undefined, {}, { width: 0 }]) {
+    const r = await openWith(none, 80, 24);
+    assert.equal(r.saved, false);
+    assert.equal(r.calls.length, 1);
+  }
+});
+
+test('a window DSM restores to the size the user left it at is not resized again', async () => {
+  const r = await openWith({ width: 700, height: 440 }, 80, 24);
+  assert.equal(r.saved, true);
+  assert.deepEqual(r.calls, []);
 });
