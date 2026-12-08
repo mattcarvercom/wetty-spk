@@ -44,7 +44,7 @@ Holds the socket and the log (`wetty.log`). There is no configuration.
 
 ## Signing in without the password (optional)
 
-The optional **WeTTY Extensions** package (`wetty-exts`, [documentation](wetty-exts.md)) lets the window open your shell without asking for your password again. WeTTY is prepared for it: when the extension is installed and set up, the gate hands the verified DSM session to the extension's `sshpass` stand-in over a private socket (`--proof-socket`), and `/var/packages/wetty/var/ssh-target` ends in `seamless` (for example `22 dsm seamless`). Without the extension nothing changes and WeTTY asks for the password at the SSH prompt.
+The optional **WeTTY Extensions** package (`wetty-exts`, [documentation](https://github.com/mattcarvercom/wetty-exts-spk/blob/main/recipe/docs/packages/wetty-exts.md)) lets the window open your shell without asking for your password again. WeTTY is prepared for it: when the extension is installed and set up, the gate hands the verified DSM session to the extension's `sshpass` stand-in over a private socket (`--proof-socket`), and `/var/packages/wetty/var/ssh-target` ends in `seamless` (for example `22 dsm seamless`). Without the extension nothing changes and WeTTY asks for the password at the SSH prompt.
 
 ## Troubleshooting
 
