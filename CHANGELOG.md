@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.2.1-4
+
+- The terminal gets the keyboard cursor when the window is shown and whenever DSM activates the window, so after a password-less sign-in you can type at once instead of clicking the window first.
+- The window opens at the size DSM saved for you (the size you last left it at, or dragged it to). Before, every window was measured and resized to 80x24 after it opened, so it appeared at the saved size and then shrank, and a size you chose was lost. Now only the first window ever, with no saved size, is sized to 80x24; DSM saves that size when the window is closed.
+
 ## 4.2.1-3
 
 - The terminal opens at 80 columns by 24 rows (the VT100 default). The window is sized from the measured cell size of the browser's font while the terminal is still hidden, and keeps its size if the browser window is too small.
