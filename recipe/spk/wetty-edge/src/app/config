@@ -3,7 +3,7 @@
     "SYNO.SDS.WeTTYEdge.Application": {
       "type": "app",
       "desc": "Web terminal",
-      "icon": "images/wetty-{0}.png",
+      "icon": "images/wetty-edge-{0}.png",
       "texts": "texts",
       "allUsers": true,
       "grantPrivilege": "all",
@@ -25,7 +25,7 @@
       "type": "lib",
       "depend": [],
       "texts": "texts",
-      "icon": "images/wetty-{0}.png"
+      "icon": "images/wetty-edge-{0}.png"
     }
   }
 }
