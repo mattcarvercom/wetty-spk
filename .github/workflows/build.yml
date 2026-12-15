@@ -3,10 +3,10 @@ name: build
 # Builds the SPKs with SynoCommunity's own spksrc toolchain, from the recipe in recipe/ (the same files that are
 # proposed upstream), so a release here is the package SynoCommunity would publish: one SPK per CPU family.
 # Pull requests and pushes prove it still builds. Pushing a tag like v4.2.1-1 (= SPK_VERS-SPK_REV in
-# recipe/spk/wetty/Makefile) also publishes a GitHub release.
+# recipe/spk/wetty-edge/Makefile) also publishes a GitHub release.
 on:
   push:
-    branches: [main]
+    branches: [main, edge]
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
@@ -34,8 +34,8 @@ jobs:
       - name: The tag must match the recipe version
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
-          vers=$(sed -n 's/^SPK_VERS *= *//p' recipe/spk/wetty/Makefile)
-          rev=$(sed -n 's/^SPK_REV *= *//p' recipe/spk/wetty/Makefile)
+          vers=$(sed -n 's/^SPK_VERS *= *//p' recipe/spk/wetty-edge/Makefile)
+          rev=$(sed -n 's/^SPK_REV *= *//p' recipe/spk/wetty-edge/Makefile)
           grep -q "^PKG_VERS = $vers\$" recipe/cross/wetty/Makefile
           [ "v$vers-$rev" = "$GITHUB_REF_NAME" ] || { echo "tag $GITHUB_REF_NAME != v$vers-$rev"; exit 1; }
       - name: Gate tests (the DSM session check in front of WeTTY) and the sshd choice and host keys
@@ -47,12 +47,12 @@ jobs:
           git fetch -q --depth 1 https://github.com/SynoCommunity/spksrc "$SPKSRC_REF"
           git checkout -q FETCH_HEAD
           cp -r ../recipe/cross/wetty cross/wetty
-          cp -r ../recipe/spk/wetty spk/wetty
+          cp -r ../recipe/spk/wetty-edge spk/wetty-edge
       - name: Build (spksrc docker image)
         run: |
-          docker run --rm -v "$PWD/spksrc:/spksrc" -w /spksrc/spk/wetty -e GITHUB_TOKEN="${{ github.token }}" \
+          docker run --rm -v "$PWD/spksrc:/spksrc" -w /spksrc/spk/wetty-edge -e GITHUB_TOKEN="${{ github.token }}" \
             ghcr.io/synocommunity/spksrc:latest make arch-${{ matrix.arch }}-7.2
-          mkdir dist && cp spksrc/packages/wetty_${{ matrix.arch }}-7.2_*.spk dist/
+          mkdir dist && cp spksrc/packages/wetty-edge_${{ matrix.arch }}-7.2_*.spk dist/
           ls -l dist
       - name: Check the native module is for this CPU
         run: |
@@ -95,5 +95,5 @@ jobs:
           gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
             && gh release upload "$GITHUB_REF_NAME" dist/*.spk dist/SHA256SUMS --clobber --repo "$GITHUB_REPOSITORY" \
             || gh release create "$GITHUB_REF_NAME" dist/*.spk dist/SHA256SUMS --repo "$GITHUB_REPOSITORY" \
-                 --title "WeTTY for DSM ${GITHUB_REF_NAME#v}" \
+                 --title "WeTTY Edge for DSM ${GITHUB_REF_NAME#v}" \
                  --notes "Download the file for your CPU (x64 = Intel/AMD, aarch64 = 64-bit ARM, armv7 = 32-bit ARM), then Package Center > Manual Install. Needs the Node.js v22 package (22.23.4+) and the SSH service enabled. See CHANGELOG.md. Checksums in SHA256SUMS."

@@ -1,6 +1,6 @@
-SPK_NAME = wetty
+SPK_NAME = wetty-edge
 SPK_VERS = 4.2.1
-SPK_REV = 5
+SPK_REV = 1
 SPK_ICON = src/wetty.png
 
 # WeTTY itself (source, package.json, pnpm-lock.yaml) comes unmodified from the pinned upstream tag via cross/wetty;
@@ -17,8 +17,8 @@ SPK_DEPENDS = "Node.js_v22>=22.23.4"
 
 MAINTAINER = mattcarvercom, butlerx
 MAINTAINER_URL = https://github.com/mattcarvercom
-DISPLAY_NAME = WeTTY
-DESCRIPTION = Web terminal in a DSM desktop window. Open WeTTY from the DSM main menu to get a shell on this NAS over SSH, signed in as your own DSM user. Requires the SSH service to be enabled.
+DISPLAY_NAME = WeTTY Edge
+DESCRIPTION = Edge build of WeTTY, with the optional hook for WeTTY Extensions Edge. It replaces the SynoCommunity WeTTY: install only one of them. Web terminal in a DSM desktop window. Open WeTTY from the DSM main menu to get a shell on this NAS over SSH, signed in as your own DSM user. Requires the SSH service to be enabled.
 DESCRIPTION_CHS = 桌面窗口中的网页终端。从 DSM 主菜单打开 WeTTY，即可以您自己的 DSM 用户身份通过 SSH 登录此 NAS 并获得 shell。需要启用 SSH 服务。
 DESCRIPTION_FRE = Terminal web dans une fenêtre du bureau DSM. Ouvrez WeTTY depuis le menu principal de DSM pour obtenir un shell sur ce NAS via SSH, connecté avec votre propre utilisateur DSM. Nécessite que le service SSH soit activé.
 DESCRIPTION_GER = Web-Terminal in einem DSM-Desktopfenster. Öffnen Sie WeTTY im DSM-Hauptmenü, um per SSH eine Shell auf diesem NAS zu erhalten, angemeldet als Ihr eigener DSM-Benutzer. Erfordert den aktivierten SSH-Dienst.
@@ -29,7 +29,10 @@ DESCRIPTION_RUS = Веб-терминал в окне рабочего стол�
 DESCRIPTION_SPN = Terminal web en una ventana del escritorio de DSM. Abra WeTTY desde el menú principal de DSM para obtener un shell en este NAS mediante SSH, con su propio usuario de DSM. Requiere que el servicio SSH esté habilitado.
 HOMEPAGE = https://github.com/butlerx/wetty
 LICENSE = MIT
-CHANGELOG = "Security hardening. WeTTY checks the host key of the sshd it signs in to, so nothing else listening on the SSH port can receive your password. The session proof for WeTTY Extensions carries only the DSM session cookie."
+CHANGELOG = "First edge release: WeTTY 4.2.1 as the package ID wetty-edge, with the optional hook for WeTTY Extensions Edge (password-less sign-in), host-key checking of the sshd it signs in to, and a terminal that gets the keyboard cursor and keeps the window size."
+
+# One WeTTY at a time: both serve /wetty and the same DSM app
+SPK_CONFLICT = "wetty"
 
 STARTABLE = yes
 SERVICE_USER = auto

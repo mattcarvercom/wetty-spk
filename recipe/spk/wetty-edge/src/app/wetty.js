@@ -117,7 +117,7 @@
         openPage: function () {
             var win = this, frame = this.getEl().child("iframe"), user = encodeURIComponent(this.user), url = "/wetty/ssh/" + user;
             if (!frame) { return; }
-            function help(code) { frame.dom.src = "/webman/3rdparty/wetty/unavailable.html?code=" + code + "#u=" + user; }
+            function help(code) { frame.dom.src = "/webman/3rdparty/wetty-edge/unavailable.html?code=" + code + "#u=" + user; }
             fetch(url, {credentials: "same-origin", cache: "no-store", headers: {"X-SYNO-TOKEN": _S("SynoToken") || ""}}).then(function (r) {
                 if (r.status >= 400) { help(r.status); } else {
                     frame.dom.style.visibility = "hidden";

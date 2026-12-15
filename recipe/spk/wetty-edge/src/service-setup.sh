@@ -29,7 +29,7 @@ PROOF_SOCK="${SYNOPKG_PKGVAR}/backend/proof.sock"          # private: the sshpas
 # the gate has verified instead of a password. Without that package nothing here changes.
 DSM_SSHD_CONFIG="${DSM_SSHD_CONFIG:-/etc/ssh/sshd_config}"
 OPENSSH_PKG="${OPENSSH_PKG:-/var/packages/openssh}"
-SEAMLESS_BIN="${SEAMLESS_BIN:-/var/packages/wetty-exts/target/bin/sshpass}"   # the stand-in, from the wetty-exts package
+SEAMLESS_BIN="${SEAMLESS_BIN:-/var/packages/wetty-exts-edge/target/bin/sshpass}"   # the stand-in, from the wetty-exts-edge package
 SEAMLESS_MODULE="${SEAMLESS_MODULE:-/usr/local/lib/wetty-exts/pam_dsm_session.so}"   # the root-owned copy the PAM line names
 PAM_SSHD_FILE="${PAM_SSHD_FILE:-/etc/pam.d/sshd}"
 

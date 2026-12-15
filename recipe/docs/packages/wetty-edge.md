@@ -1,6 +1,9 @@
-# WeTTY
+# WeTTY Edge
 
 [WeTTY](https://github.com/butlerx/wetty) is a web terminal. This package runs it as a **window in the DSM desktop**: open WeTTY from the main menu to get a shell on your NAS, signed in over SSH as your own DSM user, in a normal DSM window with its own taskbar button. No extra browser tab and no extra port.
+
+!!! note "Edge build"
+    This is the edge build of WeTTY (package `wetty-edge`). It replaces the SynoCommunity WeTTY, so install only one of them. It adds the optional hook for WeTTY Extensions Edge, which SynoCommunity does not carry.
 
 !!! note "Package Information"
     - **Maintainer**: @mattcarvercom
@@ -32,19 +35,19 @@ Open **WeTTY** from the DSM main menu. The window connects as the DSM user who o
 - The package declares a `web-config` / `app-portal` resource, so DSM's own nginx serves `/wetty` from the gate's socket on the normal DSM HTTPS port. The window is therefore same-origin with DSM and works over `https://<ip>:5001` with a self-signed certificate as well as with a real domain.
 - Before anything reaches WeTTY the gate runs Synology's `authenticate.cgi` with the browser's DSM cookies, the `X-SYNO-TOKEN` the window sends and the client address nginx reports. This is the check DSM web apps use (`spk/gentoo-chroot` does it in a CGI); DSM's nginx has no `auth_request` and no login option for a proxied path, so it cannot do it. Without a signed-in DSM session the answer is 403 and no process is started; if `authenticate.cgi` is missing, crashes or times out, the answer is 503 (fail closed). Sessions are re-checked while in use, so a DSM logout ends access.
 - The DSM user name WeTTY sees is the one the gate verified, passed as `Remote-User`. It pre-fills the prompt; SSH always asks for the password.
-- The service runs as the package user `sc-wetty`; your shell runs as you.
+- The service runs as the package user `sc-wetty-edge`; your shell runs as you.
 
 ## Data
 
 ```
-/var/packages/wetty/var/
+/var/packages/wetty-edge/var/
 ```
 
 Holds the socket and the log (`wetty.log`). There is no configuration.
 
 ## Signing in without the password (optional)
 
-The optional **WeTTY Extensions** package (`wetty-exts`, [documentation](https://github.com/mattcarvercom/wetty-exts-spk/blob/main/recipe/docs/packages/wetty-exts.md)) lets the window open your shell without asking for your password again. WeTTY is prepared for it: when the extension is installed and set up, the gate hands the verified DSM session to the extension's `sshpass` stand-in over a private socket (`--proof-socket`), and `/var/packages/wetty/var/ssh-target` ends in `seamless` (for example `22 dsm seamless`). Without the extension nothing changes and WeTTY asks for the password at the SSH prompt.
+The optional **WeTTY Extensions Edge** package (`wetty-exts-edge`, [documentation](https://github.com/mattcarvercom/wetty-exts-spk/blob/edge/recipe/docs/packages/wetty-exts-edge.md)) lets the window open your shell without asking for your password again. WeTTY is prepared for it: when the extension is installed and set up, the gate hands the verified DSM session to the extension's `sshpass` stand-in over a private socket (`--proof-socket`), and `/var/packages/wetty-edge/var/ssh-target` ends in `seamless` (for example `22 dsm seamless`). Without the extension nothing changes and WeTTY asks for the password at the SSH prompt.
 
 ## Troubleshooting
 
@@ -54,7 +57,7 @@ The optional **WeTTY Extensions** package (`wetty-exts`, [documentation](https:/
 - **502 right after install or start:** DSM re-renders its nginx config a moment later; reload the window.
 - **"Node.js v22 22.23.4 or newer required" in the log:** install or update the Node.js v22 package from Package Center.
 - **`Permission denied (publickey...)` right after typing the user name, with no password prompt:** the SSH server on the NAS does not accept passwords, and WeTTY only signs in with a password. Allow password logins on DSM's SSH server (`PasswordAuthentication yes`), or use a normal SSH client instead.
-- **Connection refused:** the SSH service is not enabled (or the OpenSSH package's sshd is not running), or its port changed after WeTTY started: restart WeTTY. `/var/packages/wetty/var/ssh-target` shows which sshd the last start chose.
+- **Connection refused:** the SSH service is not enabled (or the OpenSSH package's sshd is not running), or its port changed after WeTTY started: restart WeTTY. `/var/packages/wetty-edge/var/ssh-target` shows which sshd the last start chose.
 - **`Host key verification failed`:** WeTTY checks that it is talking to the NAS's own sshd, using that sshd's host keys, which it reads each time it starts. If the keys changed since (DSM regenerated them, or the OpenSSH package was reinstalled), restart WeTTY in Package Center. If it still fails, the sshd on that port is not the one whose keys WeTTY read: check what listens there.
 
 ### Using SynoCommunity's OpenSSH package instead of DSM's SSH
@@ -71,7 +74,7 @@ Match Address 127.0.0.1,::1
     PasswordAuthentication yes
 ```
 
-Keep that block after all other settings in the file, check the file with `sshd -t -f <file>`, then reload the package's sshd. Know what you give up: that package is built without PAM, so passwords are checked against `/etc/shadow` without 2FA, auto-block, the IP block list, or LDAP/domain accounts, and by default only members of `administrators` may sign in (`AllowGroups`). WeTTY reads the port when it starts, so restart WeTTY after changing it. The file `/var/packages/wetty/var/ssh-target` shows which sshd the last start chose, for example `22 dsm` or `22022 openssh`.
+Keep that block after all other settings in the file, check the file with `sshd -t -f <file>`, then reload the package's sshd. Know what you give up: that package is built without PAM, so passwords are checked against `/etc/shadow` without 2FA, auto-block, the IP block list, or LDAP/domain accounts, and by default only members of `administrators` may sign in (`AllowGroups`). WeTTY reads the port when it starts, so restart WeTTY after changing it. The file `/var/packages/wetty-edge/var/ssh-target` shows which sshd the last start chose, for example `22 dsm` or `22022 openssh`.
 
 ## Architecture Support
 

@@ -1,8 +1,10 @@
 <p align="center"><img src="icon.svg" width="96" alt="WeTTY icon"></p>
 
-# WeTTY for DSM
+# WeTTY Edge for DSM
 
 > **Install from the package source:** [mattcarvercom.github.io/packages](https://mattcarvercom.github.io/packages/) has the setup steps and every package, with update notices in Package Center.
+
+> **This is the edge build.** The regular WeTTY is on SynoCommunity (Package Center > Community). This package, `wetty-edge`, replaces it and adds the optional hook for [WeTTY Extensions Edge](https://github.com/mattcarvercom/wetty-exts-spk) (password-less sign-in), which SynoCommunity does not carry. Install only one of the two: Package Center refuses to install this one while WeTTY is installed.
 
 A web terminal as a **window in the DSM desktop**. Open WeTTY from the main menu and you get a shell on your NAS, in a normal DSM
 window with its own taskbar button, no extra browser tab and no extra port. Built on [WeTTY](https://github.com/butlerx/wetty) 4.2.1.
@@ -32,7 +34,7 @@ Match Address 127.0.0.1,::1
     PasswordAuthentication yes
 ```
 
-Keep that block after all other settings in the file, check the file with `sshd -t -f <file>`, then reload the package's sshd. Know what you give up: that package is built without PAM, so passwords are checked against `/etc/shadow` without 2FA, auto-block, the IP block list, or LDAP/domain accounts, and by default only members of `administrators` may sign in (`AllowGroups`). WeTTY reads the port when it starts, so restart WeTTY after changing it. The file `/var/packages/wetty/var/ssh-target` shows which sshd the last start chose, for example `22 dsm` or `22022 openssh`.
+Keep that block after all other settings in the file, check the file with `sshd -t -f <file>`, then reload the package's sshd. Know what you give up: that package is built without PAM, so passwords are checked against `/etc/shadow` without 2FA, auto-block, the IP block list, or LDAP/domain accounts, and by default only members of `administrators` may sign in (`AllowGroups`). WeTTY reads the port when it starts, so restart WeTTY after changing it. The file `/var/packages/wetty-edge/var/ssh-target` shows which sshd the last start chose, for example `22 dsm` or `22022 openssh`.
 
 ## Signing in without the password (optional extra package)
 
@@ -78,23 +80,23 @@ Open **WeTTY** from the DSM main menu.
 
 ## Build from source
 
-The package is a [SynoCommunity spksrc](https://github.com/SynoCommunity/spksrc) recipe (`recipe/cross/wetty` and `recipe/spk/wetty`), built with their toolchain, so these SPKs are the same ones SynoCommunity builds. CI does exactly this; to do it by hand you need Docker:
+The package is a [SynoCommunity spksrc](https://github.com/SynoCommunity/spksrc) recipe (`recipe/cross/wetty` and `recipe/spk/wetty-edge`), built with their toolchain, so these SPKs are the same ones SynoCommunity builds. CI does exactly this; to do it by hand you need Docker:
 
 ```sh
 git clone https://github.com/SynoCommunity/spksrc && cd spksrc
 git checkout <SPKSRC_REF from .github/workflows/build.yml>
-cp -r ../wetty-spk/recipe/cross/wetty cross/ && cp -r ../wetty-spk/recipe/spk/wetty spk/
-docker run --rm -v "$PWD:/spksrc" -w /spksrc/spk/wetty ghcr.io/synocommunity/spksrc:latest make arch-x64-7.2
-# -> packages/wetty_x64-7.2_4.2.1-1.spk   (also arch-aarch64-7.2, arch-armv7-7.2)
+cp -r ../wetty-spk/recipe/cross/wetty cross/ && cp -r ../wetty-spk/recipe/spk/wetty-edge spk/
+docker run --rm -v "$PWD:/spksrc" -w /spksrc/spk/wetty-edge ghcr.io/synocommunity/spksrc:latest make arch-x64-7.2
+# -> packages/wetty-edge_x64-7.2_4.2.1-1.spk   (also arch-aarch64-7.2, arch-armv7-7.2)
 ```
 
 `test/ws_prefill.py <https://dsm:5001> <user>` is a smoke test for the user-name pre-fill through DSM.
 
 ## How it works
 
-- `recipe/spk/wetty/src/app/` is a DSM desktop app (`SYNO.SDS.AppInstance` + `AppWindow`, listed in `app/config`) whose window is an iframe to `/wetty/ssh/<user>`.
+- `recipe/spk/wetty-edge/src/app/` is a DSM desktop app (`SYNO.SDS.AppInstance` + `AppWindow`, listed in `app/config`) whose window is an iframe to `/wetty/ssh/<user>`.
 - `src/conf/resource` declares `web-config` -> `app-portal`, so DSM renders `src/etc/wetty.mustache` into its HTTPS server: `location /wetty` proxied to the socket, with a fixed `Origin` that WeTTY's origin check allows and `Remote-User` taken from the `wetty_user` cookie.
-- `src/service-setup.sh` runs WeTTY on Synology's `Node.js_v22` (version-checked) as the package user (`sc-wetty`).
+- `src/service-setup.sh` runs WeTTY on Synology's `Node.js_v22` (version-checked) as the package user (`sc-wetty-edge`).
 - `recipe/cross/wetty` builds WeTTY from the upstream release tag and compiles `node-pty` for the target CPU.
 
 ## License

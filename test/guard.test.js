@@ -1,5 +1,5 @@
 'use strict';
-// Tests for the "ask before leaving the DSM page while a terminal is open" guard in recipe/spk/wetty/src/app/wetty.js,
+// Tests for the "ask before leaving the DSM page while a terminal is open" guard in recipe/spk/wetty-edge/src/app/wetty.js,
 // with stubbed Ext classes and a stubbed browser window.
 //   node --test test/guard.test.js
 const test = require('node:test');
@@ -8,7 +8,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const FILE = path.join(__dirname, '..', 'recipe', 'spk', 'wetty', 'src', 'app', 'wetty.js');
+const FILE = path.join(__dirname, '..', 'recipe', 'spk', 'wetty-edge', 'src', 'app', 'wetty.js');
 const tick = () => new Promise((r) => setImmediate(r));
 
 function load(fetchStatus) {

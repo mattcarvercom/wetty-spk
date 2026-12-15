@@ -1,5 +1,5 @@
 'use strict';
-// Tests for the "which sshd does WeTTY sign in to" logic in recipe/spk/wetty/src/service-setup.sh
+// Tests for the "which sshd does WeTTY sign in to" logic in recipe/spk/wetty-edge/src/service-setup.sh
 // (the part between BEGIN ssh-target and END ssh-target), against fake sshd_config files and real listeners on loopback.
 //   node --test test/ssh-target.test.js
 const test = require('node:test');
@@ -10,7 +10,7 @@ const path = require('node:path');
 const net = require('node:net');
 const { execFileSync } = require('node:child_process');
 
-const SETUP = path.join(__dirname, '..', 'recipe', 'spk', 'wetty', 'src', 'service-setup.sh');
+const SETUP = path.join(__dirname, '..', 'recipe', 'spk', 'wetty-edge', 'src', 'service-setup.sh');
 const src = fs.readFileSync(SETUP, 'utf8');
 const block = src.slice(src.indexOf('# BEGIN ssh-target'), src.indexOf('# END ssh-target'));
 

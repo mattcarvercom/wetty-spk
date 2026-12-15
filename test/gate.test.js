@@ -1,5 +1,5 @@
 'use strict';
-// Tests for recipe/spk/wetty/src/gate/gate.js with a fake authenticate.cgi and a fake WeTTY backend.
+// Tests for recipe/spk/wetty-edge/src/gate/gate.js with a fake authenticate.cgi and a fake WeTTY backend.
 //   node --test test/gate.test.js
 const test = require('node:test');
 const assert = require('node:assert');
@@ -10,7 +10,7 @@ const http = require('node:http');
 const net = require('node:net');
 const { spawn } = require('node:child_process');
 
-const GATE = path.join(__dirname, '..', 'recipe', 'spk', 'wetty', 'src', 'gate', 'gate.js');
+const GATE = path.join(__dirname, '..', 'recipe', 'spk', 'wetty-edge', 'src', 'gate', 'gate.js');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const GOOD = { Cookie: 'id=good; did=x', 'X-SYNO-TOKEN': 'tok', 'X-Real-IP': '10.0.0.5' };
 
