@@ -70,12 +70,12 @@
         })();
     }
 
-    Ext.define("SYNO.SDS.WeTTY.Application", {
+    Ext.define("SYNO.SDS.WeTTYEdge.Application", {
         extend: "SYNO.SDS.AppInstance",
-        appWindowName: "SYNO.SDS.WeTTY.MainWindow"
+        appWindowName: "SYNO.SDS.WeTTYEdge.MainWindow"
     });
 
-    Ext.define("SYNO.SDS.WeTTY.MainWindow", {
+    Ext.define("SYNO.SDS.WeTTYEdge.MainWindow", {
         extend: "SYNO.SDS.AppWindow",
 
         constructor: function (cfg) {
@@ -115,7 +115,7 @@
         // those pages says anything useful. So ask first whether the page opens and show our own help page if not. The request
         // carries the DSM token (_S("SynoToken")); that is how the check proves this window belongs to a signed-in DSM session.
         openPage: function () {
-            var win = this, frame = this.getEl().child("iframe"), user = encodeURIComponent(this.user), url = "/wetty/ssh/" + user;
+            var win = this, frame = this.getEl().child("iframe"), user = encodeURIComponent(this.user), url = "/wetty-edge/ssh/" + user;
             if (!frame) { return; }
             function help(code) { frame.dom.src = "/webman/3rdparty/wetty-edge/unavailable.html?code=" + code + "#u=" + user; }
             fetch(url, {credentials: "same-origin", cache: "no-store", headers: {"X-SYNO-TOKEN": _S("SynoToken") || ""}}).then(function (r) {
@@ -146,7 +146,7 @@
                     var t = (frame && frame.dom.contentDocument && frame.dom.contentDocument.title) || "";
                     if (t && t !== last) {
                         last = t;
-                        win.setTitle(t === "WeTTY" ? t : "WeTTY – " + t);
+                        win.setTitle(t === "WeTTY" ? "WeTTY Edge" : "WeTTY Edge – " + t);
                     }
                 } catch (e) { /* frame not ready */ }
             }, 1000);

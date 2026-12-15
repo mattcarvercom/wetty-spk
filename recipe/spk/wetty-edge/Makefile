@@ -18,7 +18,7 @@ SPK_DEPENDS = "Node.js_v22>=22.23.4"
 MAINTAINER = mattcarvercom, butlerx
 MAINTAINER_URL = https://github.com/mattcarvercom
 DISPLAY_NAME = WeTTY Edge
-DESCRIPTION = Edge build of WeTTY, with the optional hook for WeTTY Extensions Edge. It replaces the SynoCommunity WeTTY: install only one of them. Web terminal in a DSM desktop window. Open WeTTY from the DSM main menu to get a shell on this NAS over SSH, signed in as your own DSM user. Requires the SSH service to be enabled.
+DESCRIPTION = Edge build of WeTTY, with the optional hook for WeTTY Extensions Edge. It can be installed next to the SynoCommunity WeTTY (its own route, /wetty-edge, and its own desktop entry). Web terminal in a DSM desktop window. Open WeTTY from the DSM main menu to get a shell on this NAS over SSH, signed in as your own DSM user. Requires the SSH service to be enabled.
 DESCRIPTION_CHS = 桌面窗口中的网页终端。从 DSM 主菜单打开 WeTTY，即可以您自己的 DSM 用户身份通过 SSH 登录此 NAS 并获得 shell。需要启用 SSH 服务。
 DESCRIPTION_FRE = Terminal web dans une fenêtre du bureau DSM. Ouvrez WeTTY depuis le menu principal de DSM pour obtenir un shell sur ce NAS via SSH, connecté avec votre propre utilisateur DSM. Nécessite que le service SSH soit activé.
 DESCRIPTION_GER = Web-Terminal in einem DSM-Desktopfenster. Öffnen Sie WeTTY im DSM-Hauptmenü, um per SSH eine Shell auf diesem NAS zu erhalten, angemeldet als Ihr eigener DSM-Benutzer. Erfordert den aktivierten SSH-Dienst.
@@ -31,18 +31,15 @@ HOMEPAGE = https://github.com/butlerx/wetty
 LICENSE = MIT
 CHANGELOG = "First edge release: WeTTY 4.2.1 as the package ID wetty-edge, with the optional hook for WeTTY Extensions Edge (password-less sign-in), host-key checking of the sshd it signs in to, and a terminal that gets the keyboard cursor and keeps the window size."
 
-# One WeTTY at a time: both serve /wetty and the same DSM app
-SPK_CONFLICT = "wetty"
-
 STARTABLE = yes
 SERVICE_USER = auto
 # the package user joins group http (DSM's nginx user) so it can hand the socket directory to that group
 SYSTEM_GROUP = http
 SERVICE_SETUP = src/service-setup.sh
 
-# Windowed DSM application (no service port: nginx proxies /wetty to a unix socket)
+# Windowed DSM application (no service port: nginx proxies /wetty-edge to a unix socket)
 DSM_UI_DIR = app
-DSM_APP_NAME = SYNO.SDS.WeTTY.Application
+DSM_APP_NAME = SYNO.SDS.WeTTYEdge.Application
 DSM_UI_CONFIG = src/app/config
 CONF_DIR = src/conf
 

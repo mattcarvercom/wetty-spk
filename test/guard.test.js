@@ -27,7 +27,7 @@ function load(fetchStatus) {
     encodeURIComponent, Event: class Event {},
   };
   vm.runInNewContext(fs.readFileSync(FILE, 'utf8'), sandbox);
-  const C = classes['SYNO.SDS.WeTTY.MainWindow'];
+  const C = classes['SYNO.SDS.WeTTYEdge.MainWindow'];
   const make = () => {
     const frame = { dom: { src: '', style: {}, addEventListener: (t, f) => { frame.listeners[t] = f; } }, listeners: {} };
     const w = Object.assign({ user: 'alice', isDestroyed: false, getEl: () => ({ child: () => frame }) }, C);
@@ -42,7 +42,7 @@ test('a window whose terminal page opened asks before the DSM page is left', asy
   const { w, frame } = make();
   assert.equal(handlers().length, 0, 'no prompt before any terminal is open');
   w.openPage(); await tick();
-  assert.equal(frame.dom.src, '/wetty/ssh/alice');
+  assert.equal(frame.dom.src, '/wetty-edge/ssh/alice');
   assert.equal(handlers().length, 1);
   const e = { prevented: false, returnValue: undefined, preventDefault() { this.prevented = true; } };
   handlers()[0](e);

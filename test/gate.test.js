@@ -83,7 +83,7 @@ function upgrade(g, headers = {}) {
     let buf = '';
     sock.on('data', (d) => { buf += d; });
     sock.on('connect', () => {
-      sock.write('GET /wetty/socket.io/?x=1 HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n' +
+      sock.write('GET /wetty-edge/socket.io/?x=1 HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n' +
         Object.entries(headers).map(([k, v]) => k + ': ' + v + '\r\n').join('') + '\r\n');
     });
     sock.on('error', () => {});
@@ -96,11 +96,11 @@ const gateCookie = (res) => String(res.headers['set-cookie'] || '').split(';')[0
 test('anonymous callers never reach WeTTY and start no process', async () => {
   const g = await startGate();
   try {
-    assert.strictEqual((await request(g, '/wetty/ssh/alice')).status, 400, 'no client address: not through nginx');
-    assert.strictEqual((await request(g, '/wetty/ssh/alice', { 'X-Real-IP': '10.0.0.5' })).status, 403);
-    assert.strictEqual((await request(g, '/wetty/ssh/alice', { Cookie: 'foo=bar', 'X-Real-IP': '10.0.0.5' })).status, 403);
-    assert.strictEqual((await request(g, '/wetty/ssh/alice', { Cookie: 'id=good', 'X-Real-IP': '10.0.0.5' })).status, 403, 'cookie without token');
-    assert.strictEqual((await request(g, '/wetty/ssh/alice', { 'X-SYNO-TOKEN': 'tok' })).status, 400, 'no client address');
+    assert.strictEqual((await request(g, '/wetty-edge/ssh/alice')).status, 400, 'no client address: not through nginx');
+    assert.strictEqual((await request(g, '/wetty-edge/ssh/alice', { 'X-Real-IP': '10.0.0.5' })).status, 403);
+    assert.strictEqual((await request(g, '/wetty-edge/ssh/alice', { Cookie: 'foo=bar', 'X-Real-IP': '10.0.0.5' })).status, 403);
+    assert.strictEqual((await request(g, '/wetty-edge/ssh/alice', { Cookie: 'id=good', 'X-Real-IP': '10.0.0.5' })).status, 403, 'cookie without token');
+    assert.strictEqual((await request(g, '/wetty-edge/ssh/alice', { 'X-SYNO-TOKEN': 'tok' })).status, 400, 'no client address');
     assert.strictEqual(hits(g.dir).length, 0, 'backend untouched');
     assert.strictEqual(cgiRuns(g.dir), 0, 'authenticate.cgi not even run without a DSM cookie and token');
     const ws = await upgrade(g, { 'X-Real-IP': '10.0.0.5' });
@@ -112,11 +112,11 @@ test('anonymous callers never reach WeTTY and start no process', async () => {
 test('a signed-in caller gets through with the verified user and no cookies passed on', async () => {
   const g = await startGate();
   try {
-    const r = await request(g, '/wetty/ssh/alice', { ...GOOD, 'Remote-User': 'root' });
+    const r = await request(g, '/wetty-edge/ssh/alice', { ...GOOD, 'Remote-User': 'root' });
     assert.strictEqual(r.status, 200);
-    assert.match(gateCookie(r), /^wetty_gate=[A-Za-z0-9_-]{40,}$/);
+    assert.match(gateCookie(r), /^wetty_edge_gate=[A-Za-z0-9_-]{40,}$/);
     assert.match(String(r.headers['set-cookie']), /HttpOnly/);
-    assert.match(String(r.headers['set-cookie']), /Path=\/wetty/);
+    assert.match(String(r.headers['set-cookie']), /Path=\/wetty-edge/);
     const seen = JSON.parse(r.body).headers;
     assert.strictEqual(seen['remote-user'], 'alice', 'client-sent Remote-User replaced by the verified name');
     assert.strictEqual(seen.cookie, undefined, 'DSM cookies not forwarded');
@@ -127,7 +127,7 @@ test('a signed-in caller gets through with the verified user and no cookies pass
 test('Secure flag follows the forwarded scheme', async () => {
   const g = await startGate();
   try {
-    const r = await request(g, '/wetty/ssh/alice', { ...GOOD, 'X-Forwarded-Proto': 'https' });
+    const r = await request(g, '/wetty-edge/ssh/alice', { ...GOOD, 'X-Forwarded-Proto': 'https' });
     assert.match(String(r.headers['set-cookie']), /; Secure/);
   } finally { g.stop(); }
 });
@@ -135,14 +135,14 @@ test('Secure flag follows the forwarded scheme', async () => {
 test('later requests and websockets work with the gate cookie, and are re-checked', async () => {
   const g = await startGate();
   try {
-    const first = await request(g, '/wetty/ssh/alice', GOOD);
+    const first = await request(g, '/wetty-edge/ssh/alice', GOOD);
     const gc = gateCookie(first);
     const runsAfterFirst = cgiRuns(g.dir);
-    const second = await request(g, '/wetty/x.js', { Cookie: 'id=good; ' + gc, 'X-Real-IP': '10.0.0.5' });
+    const second = await request(g, '/wetty-edge/x.js', { Cookie: 'id=good; ' + gc, 'X-Real-IP': '10.0.0.5' });
     assert.strictEqual(second.status, 200);
     assert.strictEqual(cgiRuns(g.dir), runsAfterFirst, 'fresh enough: no new check');
     await sleep(400);
-    const third = await request(g, '/wetty/x.js', { Cookie: 'id=good; ' + gc, 'X-Real-IP': '10.0.0.5' });
+    const third = await request(g, '/wetty-edge/x.js', { Cookie: 'id=good; ' + gc, 'X-Real-IP': '10.0.0.5' });
     assert.strictEqual(third.status, 200);
     assert.strictEqual(cgiRuns(g.dir), runsAfterFirst + 1, 'stale: re-checked with the stored token');
     const ws = await upgrade(g, { Cookie: 'id=good; ' + gc, 'X-Real-IP': '10.0.0.5' });
@@ -158,20 +158,20 @@ test('later requests and websockets work with the gate cookie, and are re-checke
 test('tampered, foreign or moved sessions are refused', async () => {
   const g = await startGate();
   try {
-    assert.strictEqual((await request(g, '/wetty/a', { ...GOOD, Cookie: 'id=bad' })).status, 403, 'bad DSM cookie');
-    assert.strictEqual((await request(g, '/wetty/a', { ...GOOD, 'X-SYNO-TOKEN': 'wrong' })).status, 403, 'wrong token');
-    assert.strictEqual((await request(g, '/wetty/a', { ...GOOD, 'X-Real-IP': '10.0.0.9' })).status, 403, 'other address');
-    const gc = gateCookie(await request(g, '/wetty/a', GOOD));
-    assert.strictEqual((await request(g, '/wetty/a', { Cookie: 'id=good; wetty_gate=forged', 'X-Real-IP': '10.0.0.5' })).status, 403, 'forged gate cookie');
-    assert.strictEqual((await request(g, '/wetty/a', { Cookie: 'id=good; ' + gc, 'X-Real-IP': '10.0.0.7' })).status, 403, 'gate cookie from another address');
-    assert.strictEqual((await request(g, '/wetty/a', { Cookie: gc, 'X-Real-IP': '10.0.0.5' })).status, 200, 'still fresh, DSM cookies not needed yet');
+    assert.strictEqual((await request(g, '/wetty-edge/a', { ...GOOD, Cookie: 'id=bad' })).status, 403, 'bad DSM cookie');
+    assert.strictEqual((await request(g, '/wetty-edge/a', { ...GOOD, 'X-SYNO-TOKEN': 'wrong' })).status, 403, 'wrong token');
+    assert.strictEqual((await request(g, '/wetty-edge/a', { ...GOOD, 'X-Real-IP': '10.0.0.9' })).status, 403, 'other address');
+    const gc = gateCookie(await request(g, '/wetty-edge/a', GOOD));
+    assert.strictEqual((await request(g, '/wetty-edge/a', { Cookie: 'id=good; wetty_edge_gate=forged', 'X-Real-IP': '10.0.0.5' })).status, 403, 'forged gate cookie');
+    assert.strictEqual((await request(g, '/wetty-edge/a', { Cookie: 'id=good; ' + gc, 'X-Real-IP': '10.0.0.7' })).status, 403, 'gate cookie from another address');
+    assert.strictEqual((await request(g, '/wetty-edge/a', { Cookie: gc, 'X-Real-IP': '10.0.0.5' })).status, 200, 'still fresh, DSM cookies not needed yet');
   } finally { g.stop(); }
 });
 
 test('repeated denied checks are cached instead of starting a process each time', async () => {
   const g = await startGate();
   try {
-    for (let i = 0; i < 5; i++) { await request(g, '/wetty/a', { ...GOOD, Cookie: 'id=bad' }); }
+    for (let i = 0; i < 5; i++) { await request(g, '/wetty-edge/a', { ...GOOD, Cookie: 'id=bad' }); }
     assert.strictEqual(cgiRuns(g.dir), 1);
   } finally { g.stop(); }
 });
@@ -179,13 +179,13 @@ test('repeated denied checks are cached instead of starting a process each time'
 test('a DSM logout ends access and open terminals', async () => {
   const g = await startGate();
   try {
-    const gc = gateCookie(await request(g, '/wetty/a', GOOD));
+    const gc = gateCookie(await request(g, '/wetty-edge/a', GOOD));
     const ws = await upgrade(g, { Cookie: 'id=good; ' + gc, 'X-Real-IP': '10.0.0.5' });
     assert.match(ws.head, /^HTTP\/1\.1 101/);
     fs.writeFileSync(path.join(g.dir, 'loggedout'), '');
     await sleep(900);
     assert.ok(ws.closed(), 'open websocket closed after DSM said the session is gone');
-    const again = await request(g, '/wetty/a', { Cookie: 'id=good; ' + gc, 'X-Real-IP': '10.0.0.5' });
+    const again = await request(g, '/wetty-edge/a', { Cookie: 'id=good; ' + gc, 'X-Real-IP': '10.0.0.5' });
     assert.strictEqual(again.status, 403);
     assert.match(g.log(), /session-end user=alice .*reason=dsm-session-ended/);
   } finally { g.stop(); }
@@ -194,9 +194,9 @@ test('a DSM logout ends access and open terminals', async () => {
 test('"no session" is a refusal (403) whether the helper exits 5 or 0, and is never mistaken for a failure', async () => {
   const g = await startGate();
   try {
-    assert.strictEqual((await request(g, '/wetty/a', { ...GOOD, 'X-SYNO-TOKEN': 'wrong' })).status, 403, 'exit 5');
+    assert.strictEqual((await request(g, '/wetty-edge/a', { ...GOOD, 'X-SYNO-TOKEN': 'wrong' })).status, 403, 'exit 5');
     fs.writeFileSync(path.join(g.dir, 'exit0'), '');
-    assert.strictEqual((await request(g, '/wetty/a', { ...GOOD, 'X-SYNO-TOKEN': 'wrong2' })).status, 403, 'exit 0');
+    assert.strictEqual((await request(g, '/wetty-edge/a', { ...GOOD, 'X-SYNO-TOKEN': 'wrong2' })).status, 403, 'exit 0');
     assert.ok(!/cannot-verify/.test(g.log()), 'never reported as a verification failure');
   } finally { g.stop(); }
 });
@@ -204,7 +204,7 @@ test('"no session" is a refusal (403) whether the helper exits 5 or 0, and is ne
 test('a DSM logout is noticed at the first re-check, not after repeated failures', async () => {
   const g = await startGate();
   try {
-    const gc = gateCookie(await request(g, '/wetty/a', GOOD));
+    const gc = gateCookie(await request(g, '/wetty-edge/a', GOOD));
     const ws = await upgrade(g, { Cookie: 'id=good; ' + gc, 'X-Real-IP': '10.0.0.5' });
     assert.match(ws.head, /^HTTP\/1\.1 101/);
     fs.writeFileSync(path.join(g.dir, 'loggedout'), '');
@@ -217,18 +217,18 @@ test('a DSM logout is noticed at the first re-check, not after repeated failures
 test('fails closed when authenticate.cgi is missing, crashes or hangs', async () => {
   const missing = await startGate([], { cgi: '/nonexistent/authenticate.cgi' });
   try {
-    assert.strictEqual((await request(missing, '/wetty/a', GOOD)).status, 503);
+    assert.strictEqual((await request(missing, '/wetty-edge/a', GOOD)).status, 503);
     assert.match(missing.log(), /WARNING: .*missing or not executable/);
     assert.strictEqual(hits(missing.dir).length, 0);
   } finally { missing.stop(); }
   const g = await startGate();
   try {
     fs.writeFileSync(path.join(g.dir, 'exit1'), '');
-    assert.strictEqual((await request(g, '/wetty/a', GOOD)).status, 503, 'crash');
+    assert.strictEqual((await request(g, '/wetty-edge/a', GOOD)).status, 503, 'crash');
     fs.rmSync(path.join(g.dir, 'exit1'));
     fs.writeFileSync(path.join(g.dir, 'slow'), '');
     const t = Date.now();
-    assert.strictEqual((await request(g, '/wetty/a', GOOD)).status, 503, 'hang');
+    assert.strictEqual((await request(g, '/wetty-edge/a', GOOD)).status, 503, 'hang');
     assert.ok(Date.now() - t < 4000, 'timed out instead of waiting');
     assert.strictEqual(hits(g.dir).length, 0);
   } finally { g.stop(); }
@@ -238,7 +238,7 @@ test('a flood of unverified callers cannot start more than the allowed number of
   const g = await startGate(['--max-cgi', '2']);
   try {
     fs.writeFileSync(path.join(g.dir, 'slow'), '');
-    const rs = await Promise.all(Array.from({ length: 8 }, (_, i) => request(g, '/wetty/a', { ...GOOD, Cookie: 'id=good' + i })));
+    const rs = await Promise.all(Array.from({ length: 8 }, (_, i) => request(g, '/wetty-edge/a', { ...GOOD, Cookie: 'id=good' + i })));
     assert.ok(rs.every((r) => r.status === 503));
     assert.ok(cgiRuns(g.dir) <= 2, 'at most 2 checks ran, got ' + cgiRuns(g.dir));
     assert.strictEqual(hits(g.dir).length, 0);
@@ -248,7 +248,7 @@ test('a flood of unverified callers cannot start more than the allowed number of
 test('websocket and session caps', async () => {
   const g = await startGate(['--max-sockets-per-session', '2']);
   try {
-    const gc = gateCookie(await request(g, '/wetty/a', GOOD));
+    const gc = gateCookie(await request(g, '/wetty-edge/a', GOOD));
     const h = { Cookie: 'id=good; ' + gc, 'X-Real-IP': '10.0.0.5' };
     const a = await upgrade(g, h);
     const b = await upgrade(g, h);
@@ -292,7 +292,7 @@ test('proof socket: the verified user with an open terminal gets the DSM session
   try {
     assert.strictEqual((fs.statSync(proof).mode & 0o777).toString(8), '600', 'only the package user can connect');
     assert.strictEqual(await askProof(proof, 'alice\n'), '\n', 'no terminal open yet: nothing');
-    const first = await request(g3, '/wetty/ssh/alice', GOOD);
+    const first = await request(g3, '/wetty-edge/ssh/alice', GOOD);
     const gc = gateCookie(first);
     assert.strictEqual(await askProof(proof, 'alice\n'), '\n', 'a page is open but no terminal (websocket) yet: nothing');
     const ws = await upgrade(g3, { Cookie: 'did=x; ' + gc + '; id=good; xid=no; stay_login=1', 'X-Real-IP': '10.0.0.5' });
@@ -318,7 +318,7 @@ test('proof socket: a DSM logout ends the proof, and the number of requests is l
   for (let i = 0; i < 100 && !fs.existsSync(proof); i++) { await sleep(50); }
   await sleep(150);
   try {
-    const gc = gateCookie(await request(g, '/wetty/ssh/alice', GOOD));
+    const gc = gateCookie(await request(g, '/wetty-edge/ssh/alice', GOOD));
     const ws = await upgrade(g, { Cookie: 'id=good; ' + gc, 'X-Real-IP': '10.0.0.5' });
     assert.match(ws.head, /^HTTP\/1\.1 101/);
     assert.match(await askProof(proof, 'alice\n'), /^DSM1\|/);
@@ -350,7 +350,7 @@ test('proof socket: every refusal is logged with its reason, and a grant is logg
   try {
     await askProof(proof, 'alice\n');
     assert.match(log, /proof-deny user=alice reason=no-open-terminal/, 'nobody has a terminal open');
-    const gc = gateCookie(await request(g, '/wetty/ssh/alice', GOOD));
+    const gc = gateCookie(await request(g, '/wetty-edge/ssh/alice', GOOD));
     const ws = await upgrade(g, { Cookie: 'id=good; ' + gc, 'X-Real-IP': '10.0.0.5' });
     assert.match(ws.head, /^HTTP\/1\.1 101/);
     assert.match(await askProof(proof, 'alice\n'), /^DSM1\|/);

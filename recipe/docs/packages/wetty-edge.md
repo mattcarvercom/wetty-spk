@@ -3,7 +3,7 @@
 [WeTTY](https://github.com/butlerx/wetty) is a web terminal. This package runs it as a **window in the DSM desktop**: open WeTTY from the main menu to get a shell on your NAS, signed in over SSH as your own DSM user, in a normal DSM window with its own taskbar button. No extra browser tab and no extra port.
 
 !!! note "Edge build"
-    This is the edge build of WeTTY (package `wetty-edge`). It replaces the SynoCommunity WeTTY, so install only one of them. It adds the optional hook for WeTTY Extensions Edge, which SynoCommunity does not carry.
+    This is the edge build of WeTTY (package `wetty-edge`). It installs next to the SynoCommunity WeTTY, with its own route (`/wetty-edge`) and its own entry in the DSM menu. It adds the optional hook for WeTTY Extensions Edge, which SynoCommunity does not carry.
 
 !!! note "Package Information"
     - **Maintainer**: @mattcarvercom
@@ -19,7 +19,7 @@
 
 ## Access Control Profile
 
-If you use an Access Control Profile for DSM, open Control Panel > Login Portal > Applications, select **WeTTY**, click Edit, and under *Access Control Profile* choose the same profile you use for DSM. A new application has none, so DSM answers `/wetty/` with "page not found" until you set it. The install wizard mentions this, and opening WeTTY inside DSM shows these steps with a button that opens Login Portal > Applications. A package cannot set this for you: DSM keeps it as an administrator's choice.
+If you use an Access Control Profile for DSM, open Control Panel > Login Portal > Applications, select **WeTTY Edge**, click Edit, and under *Access Control Profile* choose the same profile you use for DSM. A new application has none, so DSM answers `/wetty/` with "page not found" until you set it. The install wizard mentions this, and opening WeTTY inside DSM shows these steps with a button that opens Login Portal > Applications. A package cannot set this for you: DSM keeps it as an administrator's choice.
 
 ![WeTTY in Control Panel > Login Portal > Applications](../assets/images/wetty-login-portal.png)
 
@@ -32,7 +32,7 @@ Open **WeTTY** from the DSM main menu. The window connects as the DSM user who o
 ## How it works
 
 - A small gate (`share/wetty-gate/gate.js`) listens on a unix socket in the package's data directory (owned by the package user and group `http`, no access for anyone else, so only DSM's nginx can reach it), so nothing new is exposed on the network. It starts WeTTY as its own child on a second, private socket that only the package user can reach.
-- The package declares a `web-config` / `app-portal` resource, so DSM's own nginx serves `/wetty` from the gate's socket on the normal DSM HTTPS port. The window is therefore same-origin with DSM and works over `https://<ip>:5001` with a self-signed certificate as well as with a real domain.
+- The package declares a `web-config` / `app-portal` resource, so DSM's own nginx serves `/wetty-edge` from the gate's socket on the normal DSM HTTPS port. The window is therefore same-origin with DSM and works over `https://<ip>:5001` with a self-signed certificate as well as with a real domain.
 - Before anything reaches WeTTY the gate runs Synology's `authenticate.cgi` with the browser's DSM cookies, the `X-SYNO-TOKEN` the window sends and the client address nginx reports. This is the check DSM web apps use (`spk/gentoo-chroot` does it in a CGI); DSM's nginx has no `auth_request` and no login option for a proxied path, so it cannot do it. Without a signed-in DSM session the answer is 403 and no process is started; if `authenticate.cgi` is missing, crashes or times out, the answer is 503 (fail closed). Sessions are re-checked while in use, so a DSM logout ends access.
 - The DSM user name WeTTY sees is the one the gate verified, passed as `Remote-User`. It pre-fills the prompt; SSH always asks for the password.
 - The service runs as the package user `sc-wetty-edge`; your shell runs as you.

@@ -5,7 +5,7 @@
     var q = new URLSearchParams(location.search), code = Number(q.get("code")) || 0;
     var user = "";
     try { user = decodeURIComponent((location.hash.match(/[#&]u=([^&]*)/) || [])[1] || ""); } catch (e) { /* malformed escape: no user name */ }
-    var target = "/wetty/ssh/" + encodeURIComponent(user);
+    var target = "/wetty-edge/ssh/" + encodeURIComponent(user);
     document.body.setAttribute("data-kind", code === 404 ? "route" : code === 403 ? "session" : code === 503 ? "verify" : "down");
     document.getElementById("code").textContent = code ? "DSM answered HTTP " + code + "." : "DSM did not answer.";
     // inside the DSM window the page can open DSM's own settings page for the user (same origin as the desktop)

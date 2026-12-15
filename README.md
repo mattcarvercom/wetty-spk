@@ -4,14 +4,14 @@
 
 > **Install from the package source:** [mattcarvercom.github.io/packages](https://mattcarvercom.github.io/packages/) has the setup steps and every package, with update notices in Package Center.
 
-> **This is the edge build.** The regular WeTTY is on SynoCommunity (Package Center > Community). This package, `wetty-edge`, replaces it and adds the optional hook for [WeTTY Extensions Edge](https://github.com/mattcarvercom/wetty-exts-spk) (password-less sign-in), which SynoCommunity does not carry. Install only one of the two: Package Center refuses to install this one while WeTTY is installed.
+> **This is the edge build.** The regular WeTTY is on SynoCommunity (Package Center > Community). This package, `wetty-edge`, installs next to it (its own route `/wetty-edge` and its own "WeTTY Edge" entry in the DSM menu) and adds the optional hook for [WeTTY Extensions Edge](https://github.com/mattcarvercom/wetty-exts-spk) (password-less sign-in), which SynoCommunity does not carry. You can keep both installed.
 
 A web terminal as a **window in the DSM desktop**. Open WeTTY from the main menu and you get a shell on your NAS, in a normal DSM
 window with its own taskbar button, no extra browser tab and no extra port. Built on [WeTTY](https://github.com/butlerx/wetty) 4.2.1.
 
 - **Signs in as you.** The window connects as the DSM user who opened it (name pre-filled; you type your own password). Nothing is hardcoded, so it works for any user or several admins.
 - **Several windows.** Open as many terminals as you like; the window title follows the terminal's title.
-- **Nothing new exposed.** WeTTY listens on a unix socket and DSM's own nginx serves it under `/wetty`, so it is same-origin with DSM: it works over `https://<ip>:5001` with a self-signed certificate as well as with a real domain, and opens no new port.
+- **Nothing new exposed.** WeTTY listens on a unix socket and DSM's own nginx serves it under `/wetty-edge`, so it is same-origin with DSM: it works over `https://<ip>:5001` with a self-signed certificate as well as with a real domain, and opens no new port.
 - **x86_64, arm64 and ARMv7** (DSM 7.2 and later, the minimum for Synology's Node.js v22 package).
 
 ## Requirements
@@ -58,7 +58,7 @@ The source also carries the other DSM packages from this account. How it works: 
 Download the `.spk` for your CPU from [Releases](https://github.com/mattcarvercom/wetty-spk/releases) (`x64` = Intel/AMD, `aarch64` = 64-bit ARM, `armv7` = 32-bit ARM; Control Panel > Info Center shows your CPU), then Package Center > Manual Install.
 Open **WeTTY** from the DSM main menu.
 
-**If you use an Access Control Profile for DSM:** open Control Panel > Login Portal > Applications, select **WeTTY**, click Edit, and under *Access Control Profile* choose the same profile you use for DSM. A new application has none, so DSM answers `/wetty/` with "Sorry, the page you are looking for is not found" until you set it. The install wizard says so, and opening WeTTY inside DSM shows these steps with an *Open it for me* button that takes you to Login Portal > Applications. Without an Access Control Profile there is nothing to do. A package cannot set this for you on install: DSM keeps it as an administrator's choice.
+**If you use an Access Control Profile for DSM:** open Control Panel > Login Portal > Applications, select **WeTTY Edge**, click Edit, and under *Access Control Profile* choose the same profile you use for DSM. A new application has none, so DSM answers `/wetty-edge/` with "Sorry, the page you are looking for is not found" until you set it. The install wizard says so, and opening WeTTY inside DSM shows these steps with an *Open it for me* button that takes you to Login Portal > Applications. Without an Access Control Profile there is nothing to do. A package cannot set this for you on install: DSM keeps it as an administrator's choice.
 
 ## Security notes
 
@@ -94,8 +94,8 @@ docker run --rm -v "$PWD:/spksrc" -w /spksrc/spk/wetty-edge ghcr.io/synocommunit
 
 ## How it works
 
-- `recipe/spk/wetty-edge/src/app/` is a DSM desktop app (`SYNO.SDS.AppInstance` + `AppWindow`, listed in `app/config`) whose window is an iframe to `/wetty/ssh/<user>`.
-- `src/conf/resource` declares `web-config` -> `app-portal`, so DSM renders `src/etc/wetty.mustache` into its HTTPS server: `location /wetty` proxied to the socket, with a fixed `Origin` that WeTTY's origin check allows and `Remote-User` taken from the `wetty_user` cookie.
+- `recipe/spk/wetty-edge/src/app/` is a DSM desktop app (`SYNO.SDS.AppInstance` + `AppWindow`, listed in `app/config`) whose window is an iframe to `/wetty-edge/ssh/<user>`.
+- `src/conf/resource` declares `web-config` -> `app-portal`, so DSM renders `src/etc/wetty.mustache` into its HTTPS server: `location /wetty-edge` proxied to the socket, with a fixed `Origin` that WeTTY's origin check allows and `Remote-User` taken from the `wetty_user` cookie.
 - `src/service-setup.sh` runs WeTTY on Synology's `Node.js_v22` (version-checked) as the package user (`sc-wetty-edge`).
 - `recipe/cross/wetty` builds WeTTY from the upstream release tag and compiles `node-pty` for the target CPU.
 

@@ -1,6 +1,6 @@
 {
   "wetty.js": {
-    "SYNO.SDS.WeTTY.Application": {
+    "SYNO.SDS.WeTTYEdge.Application": {
       "type": "app",
       "desc": "Web terminal",
       "icon": "images/wetty-{0}.png",
@@ -11,7 +11,7 @@
       "depend": [],
       "allowMultiInstance": true,
       "allowStandalone": true,
-      "title": "WeTTY",
+      "title": "WeTTY Edge",
       "loginStyle": {
         "showAvatar": false,
         "mainColor": "#2878E6",
@@ -21,7 +21,7 @@
         "loginPreviewThumbnailMaskPath": "images/{0}/img_loginui_wetty.png"
       }
     },
-    "SYNO.SDS.WeTTY.MainWindow": {
+    "SYNO.SDS.WeTTYEdge.MainWindow": {
       "type": "lib",
       "depend": [],
       "texts": "texts",

@@ -135,7 +135,7 @@ node_ok () {
 }
 
 # The gate starts WeTTY itself (everything after "--") and stops with it
-SERVICE_COMMAND="${SSH_ENV}${NODE_BIN} ${GATE_JS} --listen ${WETTY_SOCK} --backend ${BACKEND_SOCK} ${GATE_PROOF}-- ${NODE_BIN} ${WETTY_HOME}/build/main.js --socket ${BACKEND_SOCK} --base /wetty --title WeTTY --ssh-host 127.0.0.1 --ssh-port ${SSH_PORT} --ssh-auth password ${SSH_PASS}--force-ssh --known-hosts ${KNOWN_HOSTS} --ssh-config ${SSH_CONFIG} --allowed-origin ${WETTY_ORIGIN}"
+SERVICE_COMMAND="${SSH_ENV}${NODE_BIN} ${GATE_JS} --listen ${WETTY_SOCK} --backend ${BACKEND_SOCK} ${GATE_PROOF}-- ${NODE_BIN} ${WETTY_HOME}/build/main.js --socket ${BACKEND_SOCK} --base /wetty-edge --title WeTTY --ssh-host 127.0.0.1 --ssh-port ${SSH_PORT} --ssh-auth password ${SSH_PASS}--force-ssh --known-hosts ${KNOWN_HOSTS} --ssh-config ${SSH_CONFIG} --allowed-origin ${WETTY_ORIGIN}"
 SVC_CWD="${WETTY_HOME}"
 SVC_BACKGROUND=y
 SVC_WRITE_PID=y

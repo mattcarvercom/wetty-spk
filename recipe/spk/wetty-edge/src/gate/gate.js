@@ -62,7 +62,7 @@ const MAX_SESSIONS = Number(opt['max-sessions']);
 const MAX_SOCKETS = Number(opt['max-sockets']);
 const MAX_SOCKETS_PER_SESSION = Number(opt['max-sockets-per-session']);
 const NEG_TTL_MS = Number(opt['neg-ttl-ms']);
-const COOKIE = 'wetty_gate';
+const COOKIE = 'wetty_edge_gate';
 const PROOF_MAX_AGE_MS = Number(opt['proof-max-age-ms']);
 const PROOF_PER_MINUTE = Number(opt['proof-per-minute']);
 
@@ -183,7 +183,7 @@ async function authorize(req) {
 
 function setCookieHeader(req, rec) {
   const secure = String(req.headers['x-forwarded-proto'] || '') === 'https' ? '; Secure' : '';
-  return COOKIE + '=' + rec.sid + '; Path=/wetty; HttpOnly; SameSite=Strict' + secure;
+  return COOKIE + '=' + rec.sid + '; Path=/wetty-edge; HttpOnly; SameSite=Strict' + secure;
 }
 
 // ---- proxying ----------------------------------------------------------------------------------------------------

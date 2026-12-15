@@ -1,6 +1,6 @@
 # Same-origin reverse proxy: DSM's own HTTPS server -> WeTTY's unix socket (nothing listens on the network).
 # The browser never sees a second origin, so it works with any DSM cert (IP + self-signed included).
-location ^~ /wetty {
+location ^~ /wetty-edge {
     proxy_pass         http://unix:/var/packages/wetty-edge/var/wetty.sock;
     proxy_http_version 1.1;
     proxy_set_header   Host              $http_host;
