@@ -1,6 +1,6 @@
 SPK_NAME = wetty-edge
 SPK_VERS = 4.2.1
-SPK_REV = 1
+SPK_REV = 2
 SPK_ICON = src/wetty.png
 
 # WeTTY itself (source, package.json, pnpm-lock.yaml) comes unmodified from the pinned upstream tag via cross/wetty;
@@ -29,7 +29,7 @@ DESCRIPTION_RUS = Веб-терминал в окне рабочего стол�
 DESCRIPTION_SPN = Terminal web en una ventana del escritorio de DSM. Abra WeTTY desde el menú principal de DSM para obtener un shell en este NAS mediante SSH, con su propio usuario de DSM. Requiere que el servicio SSH esté habilitado.
 HOMEPAGE = https://github.com/butlerx/wetty
 LICENSE = MIT
-CHANGELOG = "First edge release: WeTTY 4.2.1 as the package ID wetty-edge, with the optional hook for WeTTY Extensions Edge (password-less sign-in), host-key checking of the sshd it signs in to, and a terminal that gets the keyboard cursor and keeps the window size."
+CHANGELOG = "Reload DSM's nginx on install and uninstall, so the /wetty-edge route works at once. First edge release: WeTTY 4.2.1 as the package ID wetty-edge, with the optional hook for WeTTY Extensions Edge (password-less sign-in), host-key checking of the sshd it signs in to, and a terminal that gets the keyboard cursor and keeps the window size."
 
 STARTABLE = yes
 SERVICE_USER = auto
@@ -44,6 +44,9 @@ DSM_UI_CONFIG = src/app/config
 CONF_DIR = src/conf
 
 WIZARDS_DIR = src/wizard/
+
+# web-config rewrites nginx's config without reloading it; without this /wetty-edge answers 404 until nginx restarts
+INSTUNINST_RESTART_SERVICES = nginx.service
 
 USE_ALTERNATE_TMPDIR = 1
 

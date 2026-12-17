@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.2.1-2
+
+DSM's nginx is reloaded on install and uninstall (`INSTUNINST_RESTART_SERVICES = nginx.service`). Before, a fresh install answered 404 on `/wetty-edge` until nginx restarted or the app was saved once in Control Panel > Login Portal > Applications. Found by mreid-tt on the SynoCommunity WeTTY (PR 7851).
+
 ## 4.2.1-1
 
 First edge release, as the package `wetty-edge`. It carries everything of the earlier `wetty` package up to its 4.2.1-5 work (listed below): the optional hook for WeTTY Extensions Edge, host-key checking of the sshd WeTTY signs in to, a terminal that gets the keyboard cursor, and a window that keeps the size DSM saved. It installs next to the SynoCommunity WeTTY: its own route (`/wetty-edge`), DSM app and menu entry. The revision numbers below belong to the earlier `wetty` package, which is no longer published here.
